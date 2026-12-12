@@ -5,7 +5,7 @@ Generates a per-page copy-editing spreadsheet (.xlsx) from the already-built
 static HTML — one tab per page listing every bilingual (한글/영문) text
 string, with blank "새 문구" columns for a non-technical editor to fill in.
 Shared header/footer/mobile-menu text is split into one "공통" tab so it
-isn't repeated 21 times.
+isn't repeated on every page.
 
 Requires: beautifulsoup4, openpyxl (dev-only — not needed to run the site
 itself, only to regenerate this spreadsheet).
@@ -31,21 +31,16 @@ OUT = os.path.join(ROOT, "content", "copy-editing-sheet.xlsx")
 
 PAGES = [
     ("index.html", "홈"),
-    ("about.html", "그룹소개"),
-    ("business.html", "사업영역"),
+    ("about.html", "회사소개"),
+    ("business.html", "솔루션"),
+    ("products.html", "제품"),
     ("sustainability.html", "지속가능경영"),
+    ("ir.html", "투자정보"),
     ("newsroom.html", "뉴스룸(목록)"),
     ("news.html", "뉴스 상세 템플릿"),
     ("careers.html", "채용(홈)"),
-    ("careers-culiver.html", "채용-컬리버"),
-    ("careers-amp.html", "채용-에이엠피"),
-    ("careers-cobaltive.html", "채용-코발티브"),
-    ("careers-susinje.html", "채용-수신제팜"),
+    ("careers-culiver.html", "채용 상세"),
     ("contact.html", "문의"),
-    ("culiver-aqua.html", "컬리버 상세"),
-    ("amp.html", "에이엠피 상세"),
-    ("cobaltive.html", "코발티브 상세"),
-    ("susinje-farm.html", "수신제팜 상세"),
 ]
 
 HEADER_FILL = PatternFill("solid", fgColor="0B2438")
@@ -133,7 +128,7 @@ def main():
     # ---------------------------------------------------------- 안내
     guide = wb.create_sheet("안내")
     guide.sheet_view.showGridLines = False
-    guide["A1"] = "컬리버 그룹 웹사이트 — 페이지별 문구 변경 시트"
+    guide["A1"] = "컬리버 웹사이트 — 페이지별 문구 변경 시트"
     guide["A1"].font = Font(bold=True, size=16, color="0B2438")
     lines = [
         "",
@@ -144,7 +139,7 @@ def main():
         "4. 다 채운 파일을 그대로 저장해서 담당자(또는 Claude)에게 전달하면, tools/build_pages.py에 반영해 사이트를 다시 생성합니다.",
         "",
         "주의할 점",
-        "- '공통' 탭은 모든 페이지에 공통으로 나오는 상단 메뉴·하단 푸터·모바일 메뉴 문구입니다. 여기를 고치면 21개 페이지 전체에 한 번에 반영됩니다.",
+        "- '공통' 탭은 모든 페이지에 공통으로 나오는 상단 메뉴·하단 푸터·모바일 메뉴 문구입니다. 여기를 고치면 모든 페이지에 한 번에 반영됩니다.",
         "- '비고' 열에 반복 횟수가 적힌 행은 같은 페이지 안에 같은 문구가 여러 번 나온다는 뜻입니다. 한 번만 새 문구를 적어도 전체에 반영됩니다.",
         "- 뉴스룸 기사(보도자료·소식·채용 소식)는 이 표가 아니라 /admin.html 관리자 페이지에서 직접 작성·수정·삭제합니다. '뉴스룸(목록)' / '뉴스 상세 템플릿' 탭에는 목록 화면의 안내 문구·필터 버튼 같은 틀만 들어 있습니다.",
         "- 채용 공고 문구는 이 표에서 바꿀 수 있습니다 (tools/build_pages.py의 정적 데이터).",
@@ -162,7 +157,7 @@ def main():
     common_tags = [t for t in index_soup.find_all(class_="t-ko") if is_common(t)]
     common_rows = extract_pairs(common_tags)
     ws = wb.create_sheet("공통(헤더·푸터·메뉴)")
-    hr = style_sheet(ws, "공통 — 헤더 / 모바일 메뉴 / 푸터", "모든 페이지에 공통으로 나오는 문구입니다. 여기를 고치면 21개 페이지 전체에 반영됩니다.")
+    hr = style_sheet(ws, "공통 — 헤더 / 모바일 메뉴 / 푸터", "모든 페이지에 공통으로 나오는 문구입니다. 여기를 고치면 모든 페이지에 반영됩니다.")
     write_rows(ws, hr + 1, common_rows)
     print(f"공통: {len(common_rows)}개 문구")
 

@@ -278,12 +278,25 @@
     updateTabIndicators();
   }
 
+  // select.value = x silently leaves the select blank when no <option>
+  // matches; use the fallback value (or, failing that, the first option)
+  function setSelectValue(select, value, fallback) {
+    select.value = value;
+    if (select.selectedIndex < 0 && fallback) select.value = fallback;
+    if (select.selectedIndex < 0 && select.options.length) select.selectedIndex = 0;
+  }
+
   function openEditor(article) {
     resetForm();
     $('#editorTitle').textContent = article ? '글 수정' : '새 글 작성';
     if (article) {
       $('#fId').value = article.id;
-      $('#fTheme').value = article.theme;
+      // articles saved before the site became 컬리버-only may carry a theme
+      // that no longer exists. api/_lib/news-store.js renders those with
+      // the neutral `group` theme, so select the same one here instead of
+      // leaving the select empty (which would fail the `required` check
+      // with no usable choice shown)
+      setSelectValue($('#fTheme'), article.theme, 'group');
       $('#fTag').value = article.tag;
       $('#fDate').value = article.date;
       $('#fPhoto').value = article.photo || '';

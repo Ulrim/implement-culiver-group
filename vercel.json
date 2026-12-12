@@ -1,6 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "redirects": [
+    { "source": "/culiver-aqua.html", "destination": "/business.html", "permanent": true },
+    { "source": "/amp.html", "destination": "/", "permanent": true },
+    { "source": "/cobaltive.html", "destination": "/", "permanent": true },
+    { "source": "/susinje-farm.html", "destination": "/", "permanent": true },
+    { "source": "/careers-amp.html", "destination": "/careers.html", "permanent": true },
+    { "source": "/careers-cobaltive.html", "destination": "/careers.html", "permanent": true },
+    { "source": "/careers-susinje.html", "destination": "/careers.html", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
