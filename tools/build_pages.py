@@ -1,26 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Static page generator for the CULIVER GROUP site.
+Static page generator for the 컬리버 (CULIVER) company site.
 
-Emits the homepage, the corporate sub-pages, and the detail pages
-(affiliate companies, news articles, job postings) — all sharing one
-header, footer, and mobile menu so the chrome stays consistent. Output
-is plain static HTML; the site needs no build step to run. This script
-is only a dev convenience for keeping shared markup DRY.
+Emits the homepage, the company sub-pages (회사소개, 솔루션, 제품,
+지속가능경영, 투자정보, 뉴스룸, 채용, 문의), all sharing one header, footer, and mobile menu so the chrome stays
+consistent. Output is plain static HTML; the site needs no build step to
+run. This script is only a dev convenience for keeping shared markup DRY.
 
     python3 tools/build_pages.py
 
-Color note: each affiliate has a canonical brand hue (BIZ[...]['color'],
-used for the About-page CI swatch and decorative borders) and, where that
-hue is too light to hit WCAG AA 4.5:1 as text or as a white-text-on-fill
-badge, a darker 'ink' variant used everywhere the color renders as text
-or a solid fill (business/news tags, chips, cycle/history nodes, metrics).
-CULIVER (#0E4E78) and SUSINJE (#3E7C4F) already clear 4.5:1, so their ink
-equals their canonical color; AMP/teal (#1E7F96, ~4.2:1) and COBALTIVE
-(#8E7A5C, ~3.75:1) do not, so their ink is darkened (#166578 / #6E5D38).
+Content rule: company facts on these pages come from the company's own
+IR deck / product database. Anything that was never supplied (phone,
+e-mail, street address, registration number, ...) is shown as "준비 중"
+and routed to the contact form. Do not fill those in by guessing.
+
+Color note: BRAND (#0E4E78) is the CULIVER blue; it clears WCAG AA 4.5:1
+as text on the light backgrounds, so it is used for tags, chips, and
+metric values. TIDE_INK / TIDE / GREEN are the supporting palette steps
+from assets/css/style.css used to tell neighbouring figures apart.
 """
-import html
 import os
 import urllib.parse
 
@@ -46,11 +45,20 @@ LANG_RESTORE_SCRIPT = (
     "document.documentElement.setAttribute('lang','en');}}catch(e){}})();</script>\n"
 )
 
+BRAND = "#0E4E78"
+TIDE_INK = "#14606E"
+TIDE = "#1B6E7D"
+GREEN = "#3E7C4F"
+ABYSS = "#06202B"
+CHIP_BG = "rgba(14,78,120,.08)"
+DEEP_GRADIENT = "linear-gradient(160deg,#041821,#0A2C46 60%,#0E4E78 130%)"
+
 NAV = [
     ("about.html", "회사소개", "About"),
-    ("business.html", "사업영역", "Business"),
+    ("business.html", "솔루션", "Solution"),
+    ("products.html", "제품", "Products"),
     ("sustainability.html", "지속가능경영", "Sustainability"),
-    ("ir.html", "실적·인증", "Record"),
+    ("ir.html", "투자정보", "IR"),
     ("newsroom.html", "뉴스룸", "Newsroom"),
     ("careers.html", "채용", "Careers"),
 ]
@@ -60,30 +68,26 @@ NAV = [
 # purchase inquiries), not a peer text link.
 CONTACT_CTA = ("contact.html", "문의", "Contact")
 
-FAMILY = [
-    ("amp.html", "에이엠피", "AMP"),
-    ("culiver-aqua.html", "컬리버", "CULIVER"),
-    ("cobaltive.html", "코발티브", "COBALTIVE"),
-    ("susinje-farm.html", "수신제팜", "SUSINJE FARM"),
-]
-
-# jump-links into the (long, single-page) About page's sections
+# jump-links into the (long, single-page) About / Solution pages
 ABOUT_SECTIONS = [
-    ("about.html", "회사 개요", "Overview"),
+    ("about.html", "인사말", "Greeting"),
     ("about.html#history", "연혁", "History"),
-    ("about.html#org", "조직", "Organization"),
-    ("about.html#ci", "브랜드 컬러", "Brand color"),
+    ("about.html#overview", "회사 개요", "Overview"),
+]
+SOLUTION_SECTIONS = [
+    ("business.html#problem", "솔루션 개요", "Overview"),
+    ("business.html#elements", "다섯 가지 요소", "Five elements"),
+    ("business.html#results", "수치", "Figures"),
+    ("business.html#adoption", "도입 문의", "Adoption inquiry"),
 ]
 
-# top-level items that open a dropdown panel. Each panel gets a labelled
-# heading so the relationship is explicit: under 사업영역 the four items
-# are the group's 계열사(legal entities); under 그룹소개 they are section
-# jump-links. label = (ko, en) heading; items = [(href, ko, en)]; all =
-# optional (href, ko, en) "see all" link shown at the panel foot.
+# top-level items that open a dropdown panel of section jump-links.
+# label = (ko, en) heading; items = [(href, ko, en)]; all = optional
+# (href, ko, en) "see all" link shown at the panel foot.
 DROPDOWNS = {
     "about.html": dict(label=("회사", "COMPANY"), items=ABOUT_SECTIONS, all=None),
-    "business.html": dict(label=("계열사", "AFFILIATES"), items=FAMILY,
-                          all=("business.html", "사업영역 전체 보기", "All businesses")),
+    "business.html": dict(label=("솔루션", "SOLUTION"), items=SOLUTION_SECTIONS,
+                          all=("products.html", "제품 보기", "See products")),
 }
 
 
@@ -149,8 +153,8 @@ def header(active):
         '  <div class="progress" id="progress"></div>\n\n'
         '  <header class="gnb" id="gnb">\n'
         '    <a href="index.html" class="brand">\n'
-        '      <span class="brand-mark">AMP</span>\n'
-        '      <span class="brand-sub">에이엠피</span>\n'
+        '      <span class="brand-mark">CULIVER</span>\n'
+        '      <span class="brand-sub">컬리버</span>\n'
         "    </a>\n"
         "    <nav>\n"
         '      <div class="nav-links" id="navLinks">\n'
@@ -176,19 +180,9 @@ def mobile_menu():
             f'      <a href="{href}" class="mm-link{cta}"><span class="mm-no">{i:02d}</span>'
             f'<span class="mm-label"><span class="t-ko">{ko}</span><span class="t-en">{en}</span></span></a>\n'
         )
-    fam = "".join(
-        f'        <a href="{fh}"><span class="t-ko">{fko}</span><span class="t-en">{fen}</span></a>\n'
-        for fh, fko, fen in FAMILY
-    )
     return (
         '  <div class="mobile-menu" id="mobileMenu">\n'
         "    <nav>\n" + items + "    </nav>\n"
-        '    <div class="mm-family">\n'
-        '      <span class="mm-family-label">FAMILY</span>\n'
-        '      <div class="mm-family-row">\n'
-        + fam +
-        "      </div>\n"
-        "    </div>\n"
         "  </div>\n"
     )
 
@@ -197,38 +191,37 @@ FOOTER = """  <footer class="footer">
     <div class="wrap">
       <div class="footer-top">
         <div class="footer-brand">
-          <div class="mark"><span class="m">AMP</span><span class="s">에이엠피</span></div>
-          <p class="t-ko">현장에 맞춘 설비, 데이터로 관리하는 물.</p>
-          <p class="t-en">Water systems built for the site, managed by data.</p>
+          <div class="mark"><span class="m">CULIVER</span><span class="s">컬리버</span></div>
+          <p class="t-ko">흰다리새우 육상 양식 통합 솔루션</p>
+          <p class="t-en">An integrated solution for land-based whiteleg shrimp farming</p>
         </div>
         <div class="footer-cols">
           <div class="footer-col">
-            <span class="head">FAMILY</span>
-            <a href="amp.html">에이엠피 <span class="rom">AMP</span></a>
-            <a href="culiver-aqua.html">컬리버 <span class="rom">CULIVER</span></a>
-            <a href="cobaltive.html">코발티브 <span class="rom">COBALTIVE</span></a>
-            <a href="susinje-farm.html">수신제팜 <span class="rom">SUSINJE FARM</span></a>
+            <span class="head">SOLUTION</span>
+            <a href="business.html"><span class="t-ko">솔루션</span><span class="t-en">Solution</span></a>
+            <a href="products.html"><span class="t-ko">제품</span><span class="t-en">Products</span></a>
+            <a href="sustainability.html"><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a>
           </div>
           <div class="footer-col">
             <span class="head">COMPANY</span>
             <a href="about.html"><span class="t-ko">회사소개</span><span class="t-en">About</span></a>
             <a href="about.html#history"><span class="t-ko">연혁</span><span class="t-en">History</span></a>
-            <a href="sustainability.html"><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a>
-            <a href="ir.html"><span class="t-ko">실적·인증</span><span class="t-en">Record</span></a>
+            <a href="ir.html"><span class="t-ko">투자정보</span><span class="t-en">IR</span></a>
+            <a href="newsroom.html"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a>
             <a href="careers.html"><span class="t-ko">채용</span><span class="t-en">Careers</span></a>
           </div>
           <div class="footer-col">
             <span class="head">CONTACT</span>
             <a href="contact.html"><span class="t-ko">문의하기</span><span class="t-en">Contact</span></a>
-            <a href="https://amp0404.co.kr" target="_blank" rel="noopener">amp0404.co.kr</a>
-            <span class="plain"><span class="t-ko">전남 광양시</span><span class="t-en">Gwangyang, Jeonnam</span></span>
+            <a href="https://culiver.ai" target="_blank" rel="noopener">culiver.ai</a>
+            <span class="plain"><span class="t-ko">전남 순천시</span><span class="t-en">Suncheon, Jeonnam</span></span>
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© 2026 유한회사 에이엠피 (AMP Co., Ltd.) All rights reserved.</span>
-        <span class="t-ko">사업자등록번호 171-81-03763 · 전남 광양시 광양읍 익신산단3길 40, 409호</span>
-        <span class="t-en">Business Reg. 171-81-03763 · Gwangyang, Jeonnam, Korea</span>
+        <span>© 2026 CULIVER. All rights reserved.</span>
+        <span class="t-ko">컬리버 · 대표이사 정석 · 전남 순천시</span>
+        <span class="t-en">CULIVER · CEO Jeong Seok · Suncheon, Jeonnam, Korea</span>
       </div>
     </div>
   </footer>
@@ -268,382 +261,173 @@ def page_hero(eyebrow, title_ko, title_en, sub_ko, sub_en, crumbs, bg=None, head
 """
 
 
-def metric_value(v):
-    """Wrap the literal placeholder-metric marker in t-ko/t-en; real values
-    (numbers, "RAS", "Farm→Table", etc.) are already language-neutral."""
-    if v == "예시":
-        return '<span class="t-ko">예시</span><span class="t-en">example</span>'
-    return v
-
-
-def linkify_first(paragraphs, term, href):
-    """Wrap the first occurrence of `term` (across the paragraph list) in a link.
-    term/href are always build-time literals here, never external/user input,
-    but the inserted markup is still escaped as defense in depth."""
-    done = False
-    out = []
-    safe_term = html.escape(term)
-    safe_href = html.escape(href, quote=True)
-    for p in paragraphs:
-        if not done and term in p:
-            p = p.replace(term, f'<a href="{safe_href}">{safe_term}</a>', 1)
-            done = True
-        out.append(p)
-    return out
+def t(ko, en):
+    """One bilingual inline pair."""
+    return f'<span class="t-ko">{ko}</span><span class="t-en">{en}</span>'
 
 
 # ------------------------------------------------------------------ data
-BIZ = [
-    dict(file="culiver-aqua.html", no="02", color="#0E4E78", ink="#0E4E78",
-         deep="linear-gradient(160deg,#041821,#0A2C46 60%,#0E4E78 130%)",
-         img="biz-culiver.jpg", right=True,
-         overlay="linear-gradient(150deg,rgba(14,78,120,.5),rgba(10,44,70,.72))", chipbg="rgba(14,78,120,.08)",
-         tko="스마트 양식 · AI", ten="SMART AQUACULTURE · AI", nko="컬리버", nen="CULIVER",
-         dko="흰다리새우 육상 양식에 프리미엄 사료·복합 유용미생물·질병 조기진단·수질 데이터 관리를 하나로 묶은 통합 솔루션 기업입니다.",
-         den="An integrated whiteleg-shrimp aquaculture solution — premium feed, complex probiotics, early disease diagnostics, and data-driven water management in one system.",
-         chips=["흰다리새우", "복합 유용미생물", "Shrimp365"],
-         leadko="컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화한 통합 솔루션 기업이자 그룹의 지주회사입니다. 프리미엄 사료와 6종 복합 유용미생물, PCR 기반 질병 조기진단, Shrimp365 데이터 플랫폼으로 ‘감’에 의존하던 양식을 데이터 기반 표준 공정으로 바꿉니다.",
-         leaden="CULIVER — the group's holding company — standardizes the five pillars of land-based whiteleg-shrimp farming: feed, microbes, water, disease, and data. Premium feed, a 6-strain probiotic blend, PCR-based early diagnostics, and the Shrimp365 platform turn guesswork farming into a data-driven standard process.",
-         features=[("복합 유용미생물", "Complex probiotics", "바실러스·락토바실러스 등 6종을 조합한 유용미생물로 수질을 개선하고 유해균을 억제합니다. 조성물·배합 특허 출원을 진행 중입니다.", "A 6-strain blend (Bacillus, Lactobacillus and more) improves water quality and suppresses pathogens; composition & blend patents are pending."),
-                   ("질병 조기진단", "Early diagnostics", "PCR 검사로 급성간췌장괴사병·흰반점바이러스 등을 주 1회 조기 진단해, 조기 대응 시 생존율을 크게 끌어올립니다.", "Weekly PCR screening for AHPND, white-spot virus and more enables early response that sharply raises survival."),
-                   ("수질 · 데이터 관리", "Water & data", "수온·pH·용존산소 등 수질을 매일 3회 측정하고 주간 리포트로 문제를 조기에 파악하는 Shrimp365 플랫폼을 운영합니다.", "Water is measured 3×/day and surfaced in weekly reports via the Shrimp365 platform, catching problems early.")],
-         products=[dict(nko="컬리버 1호", nen="Culiver No.1", dko="바실러스 등 유익균을 복합 조성한 새우양식용 미생물제제. 사육수 수질 개선·유해균 억제용.", den="A complex beneficial-microbe agent for shrimp farming that improves water quality and suppresses pathogens.", tko="미생물제품", ten="Microbial", status="양산중", statusen="In production"),
-                   dict(nko="숨쉘 (SUMSHELL)", nen="SUMSHELL", dko="폐굴껍데기(굴패각 소성분말) 유래의 친환경 양식장 수질 pH 완충제. 시험성적서 보유.", den="An eco-friendly pH buffer for farm water made from calcined oyster-shell powder; test-report certified.", tko="미생물제품", ten="Microbial", status="양산중", statusen="In production"),
-                   dict(nko="Shrimp365", nen="Shrimp365", dko="수질·생육 데이터 기반의 AI 새우양식 통합관리 플랫폼(SaaS). 웹·앱으로 운영.", den="An AI-driven, SaaS platform for integrated shrimp-farm management from water and growth data.", tko="AI · SW", ten="AI · SW", status="운영중", statusen="Live")],
-         metrics=[("70%", "흰다리새우 생존율", "Survival rate"), ("7일", "수질 정상화 기간", "Water recovery"), ("6종", "복합 유용미생물", "Probiotic strains")]),
-    dict(file="amp.html", no="01", color="#1B6E7D", ink="#14606E",
-         deep="linear-gradient(160deg,#041821,#0C4A57 60%,#1B6E7D 130%)",
-         img="biz-amp.jpg", right=False,
-         overlay="linear-gradient(150deg,rgba(27,110,125,.5),rgba(12,58,71,.74))", chipbg="rgba(27,110,125,.1)",
-         tko="수처리 · 물 매니지먼트", ten="WATER MANAGEMENT", nko="에이엠피", nen="AMP",
-         dko="수처리 시스템 설비의 설계·제작·설치·시운전부터 실시간 수질 모니터링까지. 이차전지 공정 설비와 공조부품 제조 기술이 바탕입니다.",
-         den="Water-treatment systems — designed, built, installed, commissioned and monitored in real time. Battery-process equipment and HVAC-parts manufacturing are the foundation.",
-         chips=["수처리 시스템 설비", "실시간 수질 모니터링", "공조부품 제조"],
-         leadko="에이엠피는 현장마다 다른 물의 성상에 맞춰 수처리 시스템 설비를 설계·제작·설치하는 기업입니다. 이차전지 폐수처리, 공정수 재순환, 육상양식 물관리, 제약·화학 폐수처리 네 분야를 다루며, 수질 센서와 실시간 모니터링 프로그램으로 물을 관리합니다. 자체 공장에서 구조물과 장치를 직접 제작하고, 공조용 Clad AL Header Pipe 제조로 쌓은 용접·가공 역량이 설비 제작의 바탕입니다.",
-         leaden="AMP designs, builds and installs water-treatment systems tailored to each site's water. It covers four areas — battery wastewater, process-water reuse, aquaculture water, and pharma/chemical wastewater — and manages water with sensors and a live monitoring program. Everything is fabricated in-house, built on welding and machining experience from making clad-aluminum HVAC header pipe.",
-         features=[("수처리 시스템 설비", "Water-treatment systems", "원수 성상을 분석해 현장에 맞춘 수처리 설비를 설계·제작·설치·시운전합니다. 이차전지·공정수·양식·제약화학 네 분야.", "Site-specific water-treatment systems designed, built, installed and commissioned across four fields."),
-                   ("실시간 수질 모니터링", "Real-time monitoring", "pH·EC·온도·탁도·TDS·DO를 센서로 측정해 실시간 프로그램에서 확인하고, 이상이 생기면 알림으로 대응합니다.", "Sensors track pH, EC, temperature, turbidity, TDS and DO in a live program, with alerts on anomalies."),
-                   ("제조 기반", "Manufacturing base", "공조용 Clad AL Header Pipe 제조와 이차전지 전구체 공침반응기 제작 역량이 수처리 설비 제작을 뒷받침합니다.", "Clad-aluminum HVAC header pipe and battery-precursor reactors — the fabrication base behind the water systems.")],
-         products=[dict(nko="이차전지 망초폐수 처리 시스템", nen="Battery wastewater system", dko="전구체·양극재 생산 시 발생하는 망초폐수(Na₂SO₄)를 이온 제거 후 공정에 재투입하는 시스템.", den="Removes ions from sodium-sulfate battery wastewater and returns it to the process.", tko="소재·환경", ten="Materials", status="개발중", statusen="In development"),
-                   dict(nko="공침반응기 (5L)", nen="Co-precipitation reactor (5L)", dko="pH·교반·온도를 제어해 NCM 삼원계 전구체를 생산하는 반응기. 조선대 납품 예정.", den="A reactor producing NCM ternary precursors under pH, agitation and temperature control.", tko="소재·환경", ten="Materials", status="시제품", statusen="Prototype"),
-                   dict(nko="공정수 재순환 시스템", nen="Process-water recirculation", dko="전구체 세척 공정수를 공침반응기로 순환시켜 재활용하는 시스템.", den="Recirculates precursor-washing process water back to the reactor for reuse.", tko="소재·환경", ten="Materials", status="시제품", statusen="Prototype"),
-                   dict(nko="전구체 입자선별·필터장치", nen="Precursor filtration", dko="사이클러 필터·필터프레스로 전구체와 망초폐수를 분리하는 장치.", den="Separates precursor from sodium-sulfate wastewater using cyclone filters and a filter press.", tko="소재·환경", ten="Materials", status="시제품", statusen="Prototype"),
-                   dict(nko="미생물 배양수조", nen="Microbe culture tank", dko="육상양식 BFT 시스템용 미생물 자동 배양수조. 2단 구조로 순환·DO를 공급해 RAS에 투입.", den="An automated microbe culture tank for land-based BFT/RAS aquaculture systems.", tko="양식장비", ten="Aqua-equipment", status="개발중", statusen="In development"),
-                   dict(nko="Header Pipe", nen="Header Pipe", dko="공조시스템(열교환기·콘덴서 등)에 적용되는 브레이징 가능 2종 알루미늄 Clad AL Pipe.", den="Brazable dual-alloy clad-aluminum pipe for HVAC heat exchangers and condensers.", tko="공조부품", ten="HVAC", status="양산중", statusen="In production")],
-         metrics=[("4", "수처리 적용분야", "Applications"), ("7", "수행 프로세스", "Process steps"), ("ISO9001", "공조부품 인증", "Certification")]),
-    dict(file="cobaltive.html", no="03", color="#A88F63", ink="#6E5D38",
-         deep="linear-gradient(160deg,#041821,#5E4F3A 60%,#A88F63 130%)",
-         img="biz-cobaltive.jpg", right=False,
-         overlay="linear-gradient(150deg,rgba(168,143,99,.5),rgba(94,79,58,.74))", chipbg="rgba(168,143,99,.14)",
-         tko="패각 업사이클 디자인", ten="UPCYCLED SHELL DESIGN", nko="코발티브", nen="COBALTIVE",
-         dko="버려지는 굴 패각을 ‘패각콘크리트’ 소재로 되살려 가구·오브제·굿즈로 만드는 자원순환 디자인 브랜드입니다.",
-         den="A circular-design brand that revives discarded oyster shells into ‘shell-concrete’ furniture, objects, and goods.",
-         chips=["패각콘크리트", "업사이클 디자인", "굿즈 · 가구"],
-         leadko="코발티브는 버려지는 굴 패각을 자체 ‘패각콘크리트’ 소재로 되살려 스툴·벤치·오브제·굿즈 등 디자인 제품으로 만드는 자원순환 브랜드입니다. 와디즈 펀딩, 오늘의집, 벤처나라 등에서 제품을 선보이며 녹색제품·저탄소제품 인증을 추진하고 있습니다.",
-         leaden="COBALTIVE revives discarded oyster shells into its own ‘shell-concrete’ material, crafting stools, benches, objects, and goods. Its products are sold via Wadiz, Ohou, and Venture-Nara, with green- and low-carbon-product certifications in progress.",
-         features=[("패각콘크리트 소재", "Shell-concrete material", "굴 패각을 원료로 한 자체 패각콘크리트로 가구·오브제를 성형합니다.", "An in-house shell-concrete made from oyster shells, cast into furniture and objects."),
-                   ("업사이클 디자인 제품", "Upcycled design", "스툴·벤치부터 캔들홀더·거치대·굿즈까지 다양한 디자인 제품을 만듭니다.", "From stools and benches to candle holders, stands, and goods."),
-                   ("친환경 인증 · 판로", "Certification & channels", "녹색제품·저탄소제품 인증을 추진하며 와디즈·오늘의집·벤처나라 등에서 판매합니다.", "Pursuing green/low-carbon certification, sold via Wadiz, Ohou, and Venture-Nara.")],
-         products=[dict(nko="U 스툴", nen="U Stool", dko="패각콘크리트 1인용 스툴(U 타입). 벤처나라 입점.", den="A single-seat shell-concrete stool (U type); listed on Venture-Nara.", tko="가구", ten="Furniture", status="벤처나라 입점", statusen="Retail listed"),
-                   dict(nko="큐브 스툴", nen="Cube Stool", dko="패각콘크리트 큐브형 1인용 스툴. 벤처나라 입점.", den="A cube-form shell-concrete stool; listed on Venture-Nara.", tko="가구", ten="Furniture", status="벤처나라 입점", statusen="Retail listed"),
-                   dict(nko="U 벤치", nen="U Bench", dko="패각콘크리트 2인용 벤치(U 타입).", den="A two-seat shell-concrete bench (U type).", tko="가구", ten="Furniture", status="심사 진행중", statusen="Under review"),
-                   dict(nko="부여석조여래좌상 홀더", nen="Buyeo Buddha Holder", dko="보물 329호 부여석조여래좌상 3D 데이터를 활용한 인센스·캔들홀더 굿즈. 와디즈 펀딩 완료.", den="An incense/candle holder based on 3D data of Treasure No.329; Wadiz funding completed.", tko="오브제", ten="Object", status="펀딩 완료", statusen="Funded"),
-                   dict(nko="가족오브제", nen="Family Object", dko="아빠·엄마·아이로 구성된 3인 가족 오브제(구성 추가 가능). 오늘의집 판매.", den="A three-piece family object set; sold on Ohou.", tko="오브제", ten="Object", status="오늘의집 판매", statusen="On sale"),
-                   dict(nko="소라홀더", nen="Conch Holder", dko="에어플랜트(이오난사)용 소라 모양 오브제 — 패각이 다시 소라로. 오늘의집 판매.", den="A conch-shaped holder for air plants — shell reborn as shell; sold on Ohou.", tko="오브제", ten="Object", status="오늘의집 판매", statusen="On sale")],
-         metrics=[("패각콘크리트", "핵심 소재", "Core material"), ("10+", "제품 라인업", "Product lines"), ("녹색·저탄소", "인증 추진", "Eco-cert (WIP)")]),
-    dict(file="susinje-farm.html", no="04", color="#3E7C4F", ink="#3E7C4F", coming_soon=True,
-         deep="linear-gradient(160deg,#041821,#2A5A38 60%,#3E7C4F 130%)",
-         img="biz-susinje.jpg", right=True,
-         overlay="linear-gradient(150deg,rgba(62,124,79,.46),rgba(36,82,50,.72))", chipbg="rgba(62,124,79,.1)",
-         tko="스마트팜 · 유통", ten="SMART FARM · DISTRIBUTION", nko="수신제팜", nen="SUSINJE FARM",
-         dko="에이엠피와 함께하는 기업으로, 스마트팜·유통 분야에서 준비 중입니다.",
-         den="A partner company of AMP in the smart-farm and distribution field — details in preparation.",
-         chips=["스마트팜", "유통", "준비 중"],
-         leadko="수신제팜은 에이엠피와 함께하는 기업입니다. 스마트팜·유통 분야의 상세 사업·제품 소개는 준비 중이며, 확정되는 대로 순차적으로 공개할 예정입니다.",
-         leaden="SUSINJE FARM is a partner company of AMP. Its detailed business and product information in smart farming and distribution is in preparation and will be published as it is confirmed.",
-         features=[],
-         products=[],
-         metrics=[]),
+# Every figure and product fact below comes from the company's business
+# material (IR deck / product database). Nothing here is measured or
+# verified by this site, so result figures are always shown with
+# RESULT_NOTE and never with a causal explanation the material does not give.
+RESULT_NOTE_KO = "컬리버 사업 자료 기준 수치입니다."
+RESULT_NOTE_EN = "Figures from CULIVER's business materials."
+
+# every adoption / consultation CTA goes to the contact form with the
+# inquiry type preselected (see FORM_BLOCK options, main.js prefillFromQuery)
+ADOPT_HREF = "contact.html?" + urllib.parse.urlencode({"type": "도입 상담"})
+PRODUCT_HREF = "contact.html?" + urllib.parse.urlencode({"type": "제품 · 구매"})
+CAREERS_HREF = "contact.html?" + urllib.parse.urlencode({"type": "채용"})
+IR_HREF = "contact.html?" + urllib.parse.urlencode({"type": "투자 · IR"})
+
+# The five elements of land-based whiteleg-shrimp farming that CULIVER
+# supplies together. (no, ko, en, short ko, short en, full ko, full en)
+# The short text is the home-page teaser; the full text (solution page) is
+# the ONE place each fact is explained.
+ELEMENTS = [
+    ("01", "사료", "Feed",
+     "흰다리새우용 프리미엄 사료.",
+     "Premium feed for whiteleg shrimp.",
+     "흰다리새우용 프리미엄 사료를 공급합니다.",
+     "Premium feed for whiteleg shrimp."),
+    ("02", "미생물", "Microbes",
+     "6종 복합 유용미생물로 수질을 개선하고 유해균을 억제합니다.",
+     "A 6-strain probiotic blend improves water quality and suppresses harmful bacteria.",
+     "바실러스·락토바실러스 등 6종을 조합한 유용미생물로 수질을 개선하고 유해균을 억제합니다. 조성물·배합 특허 출원을 진행 중입니다.",
+     "A blend of six strains, including Bacillus and Lactobacillus, improves water quality and suppresses harmful bacteria. Composition and blend patents are pending."),
+    ("03", "수질", "Water quality",
+     "수온·pH·용존산소 등 수질을 측정하고, pH 완충제 숨쉘을 공급합니다.",
+     "Water quality (temperature, pH, dissolved oxygen and more) is measured, and the SUMSHELL pH buffer is supplied.",
+     "수온·pH·용존산소 등 수질을 매일 3회 측정합니다. 굴패각 소성분말로 만든 양식장 수질 pH 완충제 ‘숨쉘’을 공급합니다.",
+     "Water quality (temperature, pH, dissolved oxygen and more) is measured three times a day. SUMSHELL, a pH buffer for farm water made from calcined oyster-shell powder, is supplied."),
+    ("04", "질병", "Disease",
+     "PCR 검사로 급성간췌장괴사병·흰반점바이러스 등을 조기 진단합니다.",
+     "PCR tests diagnose AHPND, white-spot virus and other diseases early.",
+     "PCR 검사로 급성간췌장괴사병·흰반점바이러스 등을 주 1회 조기 진단합니다. 조기 대응 시 생존율을 크게 끌어올립니다.",
+     "A weekly PCR test diagnoses AHPND, white-spot virus and other diseases early. Responding early raises survival sharply."),
+    ("05", "데이터", "Data",
+     "Shrimp365 플랫폼의 주간 리포트로 문제를 조기에 파악합니다.",
+     "Weekly reports on the Shrimp365 platform surface problems early.",
+     "수질·생육 데이터를 Shrimp365 플랫폼에서 관리하고, 주간 리포트로 문제를 조기에 파악합니다.",
+     "Water and growth data are managed on the Shrimp365 platform, and weekly reports surface problems early."),
 ]
-# AMP leads the family ordering (shown first across the site)
-BIZ = [c for c in BIZ if c["file"] == "amp.html"] + [c for c in BIZ if c["file"] != "amp.html"]
-BIZ_BY_FILE = {c["file"]: c for c in BIZ}
 
-# maps affiliate file -> (1-based news index, careers slug) for cross-linking
-AFFILIATE_LINKS = {
-    "culiver-aqua.html": (1, "culiver"),
-    "amp.html": (4, "amp"),
-    "cobaltive.html": (2, "cobaltive"),
-    "susinje-farm.html": (3, "susinje"),
-}
+PRODUCTS = [
+    dict(nko="컬리버 1호", nen="Culiver No.1",
+         tko="미생물제제", ten="Microbial agent", status="양산중", statusen="In production",
+         dko="바실러스 등 유익균을 복합 조성한 새우양식용 미생물제제입니다. 사육수 수질 개선과 유해균 억제에 씁니다.",
+         den="A complex beneficial-microbe agent for shrimp farming, including Bacillus. Used to improve rearing-water quality and suppress harmful bacteria.",
+         points=[("바실러스·락토바실러스 등 6종 조합", "Six strains incl. Bacillus and Lactobacillus"),
+                 ("사육수 수질 개선 · 유해균 억제", "Improves rearing water, suppresses harmful bacteria"),
+                 ("조성물 · 배합 특허 출원 중", "Composition and blend patents pending")]),
+    dict(nko="숨쉘 (SUMSHELL)", nen="SUMSHELL",
+         tko="수질 관리", ten="Water care", status="양산중", statusen="In production",
+         dko="폐굴껍데기(굴패각 소성분말)로 만든 양식장 수질 pH 완충제입니다.",
+         den="A pH buffer for farm water made from waste oyster shell (calcined oyster-shell powder).",
+         points=[("원료: 굴패각 소성분말", "Made from calcined oyster-shell powder"),
+                 ("용도: 양식장 수질 pH 완충", "Buffers pH in farm water"),
+                 ("시험성적서 보유", "Test report on file")]),
+    dict(nko="Shrimp365", nen="Shrimp365",
+         tko="AI · SW", ten="AI · SW", status="운영중", statusen="Live",
+         dko="수질·생육 데이터 기반의 AI 새우양식 통합관리 플랫폼(SaaS)입니다.",
+         den="An AI-based integrated shrimp-farm management platform (SaaS) built on water and growth data.",
+         points=[("웹 · 앱으로 운영", "Runs on web and app"),
+                 ("수질 · 생육 데이터 기반", "Built on water and growth data"),
+                 ("주간 리포트", "Weekly reports")]),
+]
 
+# result figures: (count, suffix ko, suffix en, label ko, label en, color)
+RESULTS = [
+    (70, "%", "%", "흰다리새우 생존율", "Whiteleg shrimp survival rate", BRAND),
+    (7, "일", " days", "수질 정상화 기간", "Water normalization period", TIDE_INK),
+    (65, "%", "%", "미생물 비용 절감", "Microbial cost reduction", TIDE),
+]
+
+# The seed articles: the two 컬리버 news items in the company's material.
+# This list drives (a) the static first-paint / no-JS news cards and (b)
+# the news-N.html redirect stubs. Bodies live only in
+# api/_lib/news-store.js (SEED); keep id order (news-1 = first entry),
+# titles, tags, dates and photos identical in both places.
+_OV = "linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))"
 NEWS = [
-    dict(tagko="보도자료", tagen="Press", date="2025.05", title="컬리버, 복합 유용미생물제제 출시",
-         titleen="CULIVER launches its complex probiotic agent",
-         overlay="linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))", cover="linear-gradient(150deg,rgba(14,78,120,.5),rgba(10,44,70,.7))",
-         photo="news-1.jpg", color="#0E4E78", chipbg="rgba(14,78,120,.08)", biz="culiver-aqua.html",
-         body=["컬리버가 바실러스·락토바실러스 등 6종을 조합한 복합 유용미생물제제 ‘컬리버 1호’를 출시했습니다. 사육수 수질을 개선하고 유해균을 억제해 흰다리새우 양식의 안정성을 높입니다.",
-               "회사는 복합 유용미생물 조성물 및 배합에 대한 특허 출원을 진행 중이며, 유용미생물 투입과 질병 조기진단을 결합해 생존율을 크게 끌어올리고 있습니다."]),
-    dict(tagko="소식", tagen="Updates", date="2025.04", title="코발티브, 패각콘크리트 제품 와디즈 펀딩·오늘의집 입점",
-         titleen="COBALTIVE: shell-concrete goods funded on Wadiz, listed on Ohou",
-         overlay="linear-gradient(150deg,rgba(168,143,99,.3),rgba(94,79,58,.55))", cover="linear-gradient(150deg,rgba(168,143,99,.5),rgba(94,79,58,.7))",
-         photo="news-2.jpg", color="#6E5D38", chipbg="rgba(168,143,99,.14)", biz="cobaltive.html",
-         body=["코발티브가 버려지는 굴 패각을 되살린 ‘패각콘크리트’ 디자인 제품으로 와디즈 펀딩을 완료하고 오늘의집·벤처나라 등 판로를 넓히고 있습니다. 스툴·벤치·오브제·굿즈 등 다양한 라인업을 선보입니다.",
-               "패각콘크리트 가구는 녹색제품·저탄소제품 인증을 추진 중이며, 버려지던 패각을 자원으로 되살려 순환의 고리를 완성합니다."]),
-    dict(tagko="보도자료", tagen="Press", date="2026.03", title="에이엠피, 벤처기업 확인(혁신성장유형) 획득",
-         titleen="AMP certified as a venture firm (innovation-growth type)",
-         overlay="linear-gradient(150deg,rgba(27,110,125,.3),rgba(12,58,71,.55))", cover="linear-gradient(150deg,rgba(27,110,125,.5),rgba(12,58,71,.7))",
-         photo="news-3.jpg", color="#14606E", chipbg="rgba(27,110,125,.1)", biz="amp.html",
-         body=["유한회사 에이엠피가 벤처기업 확인(혁신성장유형)을 획득했습니다. 수처리 설비 설계·제작 역량과 이차전지 공정장비·공조부품 제조 기술의 혁신성을 인정받았습니다.",
-               "에이엠피는 앞서 뿌리기업 확인(한국생산기술연구원)과 전라남도지사 표창도 받았습니다."]),
-    dict(tagko="보도자료", tagen="Press", date="2025.02", title="에이엠피, 이차전지 전구체 공침반응기 시제품 완성",
-         titleen="AMP completes a prototype co-precipitation reactor for battery precursors",
-         overlay="linear-gradient(150deg,rgba(27,110,125,.3),rgba(12,58,71,.55))", cover="linear-gradient(150deg,rgba(27,110,125,.5),rgba(12,58,71,.7))",
-         photo="news-4.jpg", color="#14606E", chipbg="rgba(27,110,125,.1)", biz="amp.html",
-         body=["에이엠피가 NCM(니켈·코발트·망간) 삼원계 전구체 생산용 공침반응기(5L) 시제품을 완성했습니다. pH·교반·온도 조건을 정밀 제어해 전구체를 생산하며, 내부 테스트를 거쳐 대학 연구기관 납품을 앞두고 있습니다.",
-               "에이엠피는 이차전지 생산 과정에서 발생하는 망초폐수(Na₂SO₄)를 처리해 공정수로 재순환하는 시스템도 함께 개발하고 있습니다."]),
-    dict(tagko="채용", tagen="Hiring", date="2025.11", title="에이엠피, 수처리 설비 현장 인력 채용",
-         titleen="AMP is hiring for water-treatment system projects",
-         overlay="linear-gradient(150deg,rgba(11,36,56,.34),rgba(8,24,38,.6))", cover="linear-gradient(150deg,rgba(11,36,56,.55),rgba(8,24,38,.75))",
-         photo="news-5.jpg", color="#06202B", chipbg="rgba(6,32,43,.08)", biz="amp.html",
-         body=["유한회사 에이엠피가 수처리 설비 제작·설치 현장과 공조부품 제조 분야에서 함께할 인재를 모집합니다.",
-               "자세한 직무 내용과 지원 방법은 채용 페이지에서 확인하실 수 있습니다."]),
-    dict(tagko="소식", tagen="Updates", date="2024.12", title="컬리버, 기업부설연구소 설립·벤처기업 확인·TIPS 선정",
-         titleen="CULIVER: R&D lab established, venture-firm certified, selected for TIPS",
-         overlay="linear-gradient(150deg,rgba(14,78,120,.3),rgba(10,44,70,.55))", cover="linear-gradient(150deg,rgba(14,78,120,.5),rgba(10,44,70,.7))",
-         photo="news-6.jpg", color="#0E4E78", chipbg="rgba(14,78,120,.08)", biz="culiver-aqua.html",
-         body=["컬리버가 기업부설연구소를 설립하고 벤처기업 확인, 전남 청년기업 인증, 정부 TIPS 프로그램 선정 등 기술 기반과 성장 동력을 확보했습니다.",
-               "Shrimp365 상표와 아쿠아포닉스 특허를 확보했으며, 데이터 기반 양식 관리 플랫폼 개발을 가속하고 있습니다."]),
+    dict(tagko="보도자료", tagen="Press", date="2025.05", photo=None, overlay=_OV, color=BRAND, chipbg=CHIP_BG,
+         title="컬리버, 복합 유용미생물제제 출시",
+         titleen="CULIVER launches its complex probiotic agent"),
+    dict(tagko="소식", tagen="Updates", date="2024.12", photo=None, overlay=_OV, color=BRAND, chipbg=CHIP_BG,
+         title="컬리버, 기업부설연구소 설립·벤처기업 확인·TIPS 선정",
+         titleen="CULIVER: R&amp;D lab established, venture-firm certified, selected for TIPS"),
 ]
 
-# inline first-mention hyperlinks inside article bodies (terms guaranteed to
-# appear in the corresponding body text above)
-NEWS[0]["body"] = linkify_first(NEWS[0]["body"], "컬리버 1호", "culiver-aqua.html")
-NEWS[1]["body"] = linkify_first(NEWS[1]["body"], "패각콘크리트", "cobaltive.html")
-NEWS[3]["body"] = linkify_first(NEWS[3]["body"], "에이엠피", "amp.html")
-NEWS[4]["body"] = linkify_first(NEWS[4]["body"], "채용 페이지", "careers.html")
-NEWS[5]["body"] = linkify_first(NEWS[5]["body"], "Shrimp365", "culiver-aqua.html")
-
-ROLES = [
-    dict(slug="culiver", biz="culiver-aqua.html", color="#0E4E78",
-         role_ko="양식 생산·관리 매니저", role_en="Aquaculture Production Manager",
-         team_ko="컬리버", team_en="CULIVER",
-         loc_ko="전남 순천", loc_en="Suncheon, Jeonnam",
-         type_ko="정규직", type_en="Full-time",
-         duties=[("복합 유용미생물 투입·사육수 수질 관리", "Manage probiotic dosing and rearing-water quality"),
-                 ("생산 일정·입식·출하 관리", "Plan production, stocking, and harvest"),
-                 ("Shrimp365 데이터 기반 사육 관리", "Run data-driven husbandry with Shrimp365")],
-         quals=[("수산·생물 관련 전공 또는 양식 경력", "Degree in fisheries/biology or aquaculture experience"),
-                ("데이터 기반 생산 관리에 대한 이해", "Understanding of data-driven production"),
-                ("현장 근무 가능자", "Willing to work on-site")],
-         plus=[("흰다리새우 양식 경험", "Whiteleg shrimp farming experience"),
-               ("관련 자격증 보유", "Relevant certifications")]),
-    dict(slug="amp", biz="amp.html", color="#14606E",
-         role_ko="소재 · 환경 엔지니어", role_en="Materials & Environment Engineer",
-         team_ko="에이엠피", team_en="AMP",
-         loc_ko="전남 광양", loc_en="Gwangyang, Jeonnam",
-         type_ko="정규직", type_en="Full-time",
-         duties=[("이차전지 전구체 장비(공침반응기 등) 설계·운영", "Design and operate battery-precursor equipment"),
-                 ("망초폐수·공정수 처리 및 재순환 시스템 개발", "Develop wastewater / process-water recirculation systems"),
-                 ("공조 부품 등 소재·환경 프로젝트 지원", "Support HVAC-component and other materials projects")],
-         quals=[("환경·화공·기계 관련 전공", "Degree in environmental/chemical/mechanical engineering"),
-                ("공정·설비에 대한 이해", "Understanding of processes and equipment"),
-                ("설비 현장 대응 가능자", "Able to respond on-site")],
-         plus=[("이차전지 소재·수처리 경험", "Battery-materials or water-treatment experience"),
-               ("관련 기사 자격증", "Relevant engineering license")]),
-    dict(slug="cobaltive", biz="cobaltive.html", color="#6E5D38",
-         role_ko="제품 디자이너", role_en="Product Designer",
-         team_ko="코발티브", team_en="COBALTIVE",
-         loc_ko="전남 순천 (협의)", loc_en="Suncheon (negotiable)",
-         type_ko="정규직", type_en="Full-time",
-         duties=[("패각콘크리트 기반 가구·오브제·굿즈 디자인", "Design shell-concrete furniture, objects, and goods"),
-                 ("3D 데이터·성형·시제품 제작 협업", "Collaborate on 3D data, casting, and prototyping"),
-                 ("펀딩·입점 등 상품화·판로 지원", "Support commercialization and retail channels")],
-         quals=[("제품·산업·공예 디자인 전공 또는 경력", "Degree/experience in product, industrial, or craft design"),
-                ("3D 모델링 등 제작 역량", "3D modeling and making skills"),
-                ("협업 능력", "Collaboration skills")],
-         plus=[("업사이클·친환경 제품 경험", "Upcycled / eco-product experience"),
-               ("펀딩·커머스 경험", "Crowdfunding or commerce experience")]),
-    dict(slug="susinje", biz="susinje-farm.html", color="#3E7C4F",
-         role_ko="스마트팜 · 유통 직무 (준비 중)", role_en="Smart-farm & distribution (soon)",
-         team_ko="수신제팜", team_en="SUSINJE FARM",
-         loc_ko="전남 순천 (협의)", loc_en="Suncheon (negotiable)",
-         type_ko="상시", type_en="Ongoing",
-         duties=[("스마트팜·유통 분야 채용은 준비 중입니다", "Hiring for smart-farm & distribution is in preparation"),
-                 ("관심 있는 분은 문의를 남겨 주세요", "Interested candidates are welcome to reach out")],
-         quals=[("스마트팜·유통 분야에 대한 관심", "Interest in smart farming / distribution")],
-         plus=[]),
+# credentials — listed once (ir.html#credentials); about.html links there
+CREDENTIALS = [
+    ("TIPS 선정", "TIPS program"), ("기업부설연구소", "Corporate R&amp;D lab"), ("벤처기업확인", "Venture-firm certification"),
+    ("전남 청년기업 인증", "Jeonnam youth enterprise"), ("순천대 강소지역기업", "Suncheon Nat'l Univ. regional enterprise"),
+    ("청창사 ‘우수’ 졸업", "Youth Startup Academy, ‘excellent’ graduate"), ("Shrimp365 상표", "Shrimp365 trademark"),
+    ("아쿠아포닉스 특허", "Aquaponics patent"), ("복합 유용미생물 특허 출원 중", "Probiotic patents pending"),
 ]
 
-VALUES = """      <div class="values reveal">
+VALUES = f"""      <div class="values values-row reveal">
         <div class="value">
-          <span class="value-no" style="color:#0E4E78">01</span>
+          <span class="value-no" style="color:{BRAND}">01</span>
           <div class="value-body">
-            <h3><span class="t-ko">전문성 Professionalism</span><span class="t-en">Professionalism</span></h3>
-            <p class="t-ko">현장 경험과 기술로 수처리 설비를 직접 설계·제작합니다. 자체 공장에서 구조물과 장치를 만듭니다.</p>
-            <p class="t-en">We design and build water-treatment systems with real field experience, fabricating the structures and devices in our own shop.</p>
+            <h3>{t('현장에서 확인합니다', 'We check it on the farm')}</h3>
+            <p class="t-ko">양식장에서 직접 측정하고 확인한 결과를 기준으로 일합니다.</p>
+            <p class="t-en">We work from what we have measured and seen on the farm ourselves.</p>
           </div>
         </div>
         <div class="value">
-          <span class="value-no" style="color:#166578">02</span>
+          <span class="value-no" style="color:{TIDE_INK}">02</span>
           <div class="value-body">
-            <h3><span class="t-ko">신뢰 Trust</span><span class="t-en">Trust</span></h3>
-            <p class="t-ko">작업표준서 기반 품질관리와 현장에 맞춘 사후관리로 신뢰받는 파트너가 됩니다.</p>
-            <p class="t-en">Standardized quality control and site-specific aftercare make us a partner you can rely on.</p>
+            <h3>{t('기록으로 판단합니다', 'We decide from records')}</h3>
+            <p class="t-ko">수질, 생육, 검사 결과를 기록하고 그 값을 보고 판단합니다.</p>
+            <p class="t-en">We record water quality, growth and test results, and decide from those values.</p>
           </div>
         </div>
         <div class="value">
-          <span class="value-no" style="color:#3E7C4F">03</span>
+          <span class="value-no" style="color:{GREEN}">03</span>
           <div class="value-body">
-            <h3><span class="t-ko">도전 Challenge</span><span class="t-en">Challenge</span></h3>
-            <p class="t-ko">수처리·소재·환경의 새로운 분야에 끊임없이 도전하며, 창조적 혁신으로 가치를 만듭니다.</p>
-            <p class="t-en">We keep taking on new fields in water, materials and environment, creating value through innovation.</p>
+            <h3>{t('절차를 표준으로 만듭니다', 'We turn practice into a standard')}</h3>
+            <p class="t-ko">사료, 미생물, 수질, 질병 관리를 정해진 절차로 만듭니다.</p>
+            <p class="t-en">We turn feed, microbe, water and disease care into set procedures.</p>
           </div>
         </div>
       </div>
 """
 
-# short homepage teaser version — avoids repeating about.html's full copy verbatim
-VALUES_TEASER = """      <div class="values reveal">
-        <div class="value">
-          <span class="value-no" style="color:#0E4E78">01</span>
-          <div class="value-body">
-            <h3><span class="t-ko">순환 Circularity</span><span class="t-en">Circularity</span></h3>
-            <p class="t-ko">부산물이 다음 사업의 원료가 됩니다.</p>
-            <p class="t-en">One business's byproduct becomes the next one's raw material.</p>
-          </div>
-        </div>
-        <div class="value">
-          <span class="value-no" style="color:#166578">02</span>
-          <div class="value-body">
-            <h3><span class="t-ko">기술 Technology</span><span class="t-en">Technology</span></h3>
-            <p class="t-ko">미생물과 데이터로 1차산업의 방식을 바꿉니다.</p>
-            <p class="t-en">Changing how primary industry works, with microbes and data.</p>
-          </div>
-        </div>
-        <div class="value">
-          <span class="value-no" style="color:#3E7C4F">03</span>
-          <div class="value-body">
-            <h3><span class="t-ko">상생 Coexistence</span><span class="t-en">Coexistence</span></h3>
-            <p class="t-ko">바다와 지역사회와 함께 성장합니다.</p>
-            <p class="t-en">Growing together with the sea and local communities.</p>
-          </div>
-        </div>
-      </div>
-"""
-
-ESG_CARDS = """      <div class="esg-grid reveal">
-        <div class="esg-card">
-          <span class="label">E — ENVIRONMENT</span>
-          <h3><span class="t-ko">자원의 재순환</span><span class="t-en">Circular resources</span></h3>
-          <p class="t-ko">굴 패각 업사이클, 복합 유용미생물 기반 양식, 이차전지 공정수 재순환으로 폐기물과 배출을 구조적으로 줄입니다.</p>
-          <p class="t-en">Shell upcycling, probiotic-based aquaculture, and battery process-water recirculation structurally cut waste and emissions.</p>
-        </div>
-        <div class="esg-card">
-          <span class="label">S — SOCIAL</span>
-          <h3><span class="t-ko">어촌·산지와의 상생</span><span class="t-en">Coexisting communities</span></h3>
-          <p class="t-ko">생산의 현장인 바다와 산지, 지역사회와 함께 일자리와 가치를 나눕니다.</p>
-          <p class="t-en">We share jobs and value with the seas, farmlands, and communities where we produce.</p>
-        </div>
-        <div class="esg-card">
-          <span class="label">G — GOVERNANCE</span>
-          <h3><span class="t-ko">투명한 순환 경영</span><span class="t-en">Transparent governance</span></h3>
-          <p class="t-ko">네 사업을 하나의 그룹 비전 아래 정렬하고, 데이터에 기반한 투명한 의사결정을 지향합니다.</p>
-          <p class="t-en">Four businesses aligned under one vision, with transparent, data-driven decision-making.</p>
-        </div>
-      </div>
-"""
-
-# short homepage teaser version — avoids repeating sustainability.html's full copy verbatim
-ESG_TEASER = """      <div class="esg-grid reveal">
-        <div class="esg-card">
-          <span class="label">E — ENVIRONMENT</span>
-          <h3><span class="t-ko">자원의 재순환</span><span class="t-en">Circular resources</span></h3>
-          <p class="t-ko">패각 업사이클과 공정수 재순환으로 폐기물을 줄입니다.</p>
-          <p class="t-en">Shell upcycling and process-water recirculation cut waste.</p>
-        </div>
-        <div class="esg-card">
-          <span class="label">S — SOCIAL</span>
-          <h3><span class="t-ko">어촌·산지와의 상생</span><span class="t-en">Coexisting communities</span></h3>
-          <p class="t-ko">생산 현장의 지역사회와 가치를 나눕니다.</p>
-          <p class="t-en">We share value with the communities where we produce.</p>
-        </div>
-        <div class="esg-card">
-          <span class="label">G — GOVERNANCE</span>
-          <h3><span class="t-ko">투명한 순환 경영</span><span class="t-en">Transparent governance</span></h3>
-          <p class="t-ko">데이터 기반의 투명한 의사결정을 지향합니다.</p>
-          <p class="t-en">We pursue transparent, data-driven decisions.</p>
-        </div>
-      </div>
-"""
-
-CYCLE_BLOCK = """      <div class="cycle-grid reveal">
-        <div class="ring" id="ring">
-          <div class="ring-dash"></div>
-          <div class="ring-core">
-            <span class="role" id="ringRole" style="color:#0E4E78">스마트양식</span>
-            <span class="ko" id="ringKo">컬리버</span>
-            <span class="en" id="ringEn">CULIVER</span>
-          </div>
-          <button class="node active" data-i="0" data-no="01" data-name-ko="컬리버" data-name-en="CULIVER" data-role="스마트양식" data-color="#0E4E78"
-            data-dko="프리미엄 사료·복합 유용미생물·질병 진단·데이터로 흰다리새우를 표준 공정으로 기릅니다. 순환의 출발점입니다."
-            data-den="Whiteleg shrimp raised as a standard process — premium feed, probiotics, diagnostics, and data. The start of the loop."
-            style="top:2%;left:50%;background:#0E4E78;box-shadow:0 16px 34px -12px #0E4E78">
-            <span class="no">01</span><span class="nm">컬리버</span>
-          </button>
-          <button class="node" data-i="1" data-no="02" data-name-ko="에이엠피" data-name-en="AMP" data-role="소재·환경" data-color="#14606E"
-            data-dko="이차전지 소재·장비와 폐수·공정수 처리 기술을 다루고, 육상양식용 미생물 배양수조로 양식 사업과 이어집니다."
-            data-den="Battery materials/equipment and water treatment — linked back to aquaculture through microbe culture tanks."
-            style="top:50%;left:98%">
-            <span class="no">02</span><span class="nm">에이엠피</span>
-          </button>
-          <button class="node" data-i="2" data-no="03" data-name-ko="수신제팜" data-name-en="SUSINJE" data-role="스마트팜·유통" data-color="#3E7C4F"
-            data-dko="스마트팜·유통 분야의 계열사입니다. 상세 사업 소개는 준비 중입니다."
-            data-den="A smart-farm & distribution affiliate — details in preparation."
-            style="top:98%;left:50%">
-            <span class="no">03</span><span class="nm">수신제팜</span>
-          </button>
-          <button class="node" data-i="3" data-no="04" data-name-ko="코발티브" data-name-en="COBALTIVE" data-role="패각 업사이클" data-color="#6E5D38"
-            data-dko="버려지는 굴 패각을 ‘패각콘크리트’로 되살려 가구·오브제로 만듭니다. 컬리버가 쓰는 패각 자원과 이어지는 순환의 고리입니다."
-            data-den="Discarded oyster shells reborn as ‘shell-concrete’ furniture and objects — closing the shell-resource loop."
-            style="top:50%;left:2%">
-            <span class="no">04</span><span class="nm">코발티브</span>
-          </button>
-        </div>
-        <div class="cycle-detail">
-          <span class="cycle-badge" id="cycleBadge" style="background:#0E4E78">01</span>
-          <h3 id="cycleTitle"><span class="t-ko">컬리버</span><span class="t-en">CULIVER</span> · <span style="color:#0E4E78">스마트양식</span></h3>
-          <p class="t-ko" id="cycleDescKo">프리미엄 사료·복합 유용미생물·질병 진단·데이터로 흰다리새우를 표준 공정으로 기릅니다. 순환의 출발점입니다.</p>
-          <p class="t-en" id="cycleDescEn">Whiteleg shrimp raised as a standard process — premium feed, probiotics, diagnostics, and data. The start of the loop.</p>
-          <div class="cycle-dots" id="cycleDots">
-            <span class="active" style="background:#0E4E78"></span><span></span><span></span><span></span>
-          </div>
-        </div>
-      </div>
-"""
-
-HISTORY_BLOCK = """      <div class="hist-years reveal" id="histYears">
-        <button class="hist-year active" data-i="0" data-color="#14606E" data-tko="중소벤처기업청장 상장" data-ten="SMBA commissioner award"
-          data-dko="광주·전남지방중소벤처기업청장 상장을 수상했습니다(모범적인 기업경영)."
-          data-den="Received a commendation from the Gwangju·Jeonnam SMBA commissioner for exemplary management."
-          style="background:#14606E;border-color:#14606E">2024</button>
-        <button class="hist-year" data-i="1" data-color="#1B6E7D" data-tko="사업 개시 · 뿌리기업·표창·지점" data-ten="Founded · certs · branch"
-          data-dko="유한회사 에이엠피 사업을 개시(2025.01)하고, 뿌리기업 확인(한국생산기술연구원), 전라남도지사 표창, 여수 융합지구 지점 등록을 이어갔습니다."
-          data-den="AMP began operations (Jan 2025), then earned Root-industry certification, a Jeonnam governor's commendation, and registered its Yeosu branch.">2025</button>
-        <button class="hist-year" data-i="2" data-color="#4FA3A5" data-tko="벤처기업 확인 · 사업 확장" data-ten="Venture cert · growth"
-          data-dko="벤처기업 확인(혁신성장유형, 2026.03)을 받고, 스마트제조 전환지원·AI솔루션 구축지원 사업을 수행했습니다."
-          data-den="Certified as a venture firm (innovation-growth type, Mar 2026) and carried out smart-manufacturing and AI-solution support projects.">2026</button>
-        <button class="hist-year" data-i="3" data-color="#06202B" data-tko="수처리 전문기업으로" data-ten="A water-treatment specialist"
-          data-dko="현장 맞춤 수처리 설비와 데이터 기반 물관리로, 수처리·소재·환경을 아우르는 신뢰받는 파트너가 되겠습니다."
-          data-den="With site-specific water systems and data-driven management, becoming a trusted partner across water, materials and environment."
-          style="">비전</button>
-      </div>
+# From the company's IR material; both languages carry the same facts.
+# The 2027+ and 비전 entries are plans, not results, and are worded as such.
+_H = [
+    ("2024", BRAND, "컬리버 법인설립 · 연구 기반 마련", "Incorporation · R&amp;D foundation",
+     "컬리버 법인을 설립하고 기업부설연구소·벤처기업 확인·전남 청년기업 인증과 함께 Shrimp365 상표, 아쿠아포닉스 특허 등 기술 기반을 마련했습니다.",
+     "CULIVER was incorporated and laid its technical foundation: a corporate R&amp;D lab, venture-firm certification, Jeonnam youth-enterprise certification, the Shrimp365 trademark and an aquaponics patent."),
+    ("2025", TIDE_INK, "복합 유용미생물 출시 · TIPS 선정", "Probiotics launch · TIPS",
+     "복합 유용미생물제제를 출시하고 양식 관리 플랫폼 개발에 착수했습니다. TIPS 선정 등 초기 투자를 유치했습니다.",
+     "Launched the complex probiotic agent and began developing the farm-management platform. Secured early investment, including selection for TIPS."),
+    ("2026", TIDE, "양식 관리 플랫폼 출시", "Farm-management platform launch",
+     "Shrimp365 양식 관리 플랫폼을 출시하고 국내외 시장 확장을 시작했습니다.",
+     "Launched the Shrimp365 farm-management platform and began expanding in Korea and overseas."),
+    ("2027+", GREEN, "동남아 진출 · 사업 확장 (계획)", "Southeast Asia · expansion (plan)",
+     "베트남 등 동남아 시장과 국내 양어(뱀장어 등) 시장으로 확장하고, 양식 기술·관리 플랫폼을 고도화할 계획입니다.",
+     "Plan: expand into Southeast Asian markets such as Vietnam and into domestic fish farming such as eel, and advance the farming technology and management platform."),
+    (None, ABYSS, "농·축산업 확장 · IPO 목표", "Agriculture and livestock · IPO goal",
+     "유용미생물제제 제조시설과 인공지능 기반 솔루션을 확장하고, 농·축산업 시장 진출과 IPO를 목표로 합니다.",
+     "Goal: expand probiotic manufacturing facilities and AI-based solutions, enter the agriculture and livestock markets, and go public."),
+]
+HISTORY_BLOCK = '      <div class="hist-years reveal" id="histYears">\n'
+for _i, (_y, _c, _tk, _te, _dk, _de) in enumerate(_H):
+    _label = _y if _y else t("비전", "Vision")
+    _act = ' active' if _i == 0 else ''
+    _st = f' style="background:{_c};border-color:{_c}"' if _i == 0 else ''
+    HISTORY_BLOCK += (f'        <button class="hist-year{_act}" data-i="{_i}" data-color="{_c}" data-tko="{_tk}" data-ten="{_te}"\n'
+                      f'          data-dko="{_dk}"\n          data-den="{_de}"{_st}>{_label}</button>\n')
+HISTORY_BLOCK += f"""      </div>
       <div class="hist-detail">
-        <div class="hist-big" id="histBig" style="color:#14606E">2024</div>
+        <div class="hist-big" id="histBig" style="color:{_H[0][1]}">{_H[0][0]}</div>
         <div class="hist-text">
-          <h3 id="histTitle"><span class="t-ko">중소벤처기업청장 상장</span><span class="t-en">SMBA commissioner award</span></h3>
-          <p class="t-ko" id="histDescKo">광주·전남지방중소벤처기업청장 상장을 수상했습니다(모범적인 기업경영).</p>
-          <p class="t-en" id="histDescEn">Received a commendation from the Gwangju·Jeonnam SMBA commissioner for exemplary management.</p>
+          <h3 id="histTitle">{t(_H[0][2], _H[0][3])}</h3>
+          <p class="t-ko" id="histDescKo">{_H[0][4]}</p>
+          <p class="t-en" id="histDescEn">{_H[0][5]}</p>
         </div>
       </div>
 """
@@ -672,8 +456,9 @@ FORM_BLOCK = """      <div class="form-wrap reveal" id="formWrap">
                    fixed Korean string (matched elsewhere, e.g. prefillFromQuery),
                    main.js swaps the displayed label from data-ko/data-en -->
               <select name="type">
+                <option value="도입 상담" data-ko="도입 상담" data-en="Adoption consultation">도입 상담</option>
                 <option value="사업 제휴" data-ko="사업 제휴" data-en="Business partnership">사업 제휴</option>
-                <option value="설비·기술상담" data-ko="설비·기술상담" data-en="Systems · technical">설비·기술상담</option>
+                <option value="투자 · IR" data-ko="투자 · IR" data-en="Investment · IR">투자 · IR</option>
                 <option value="제품 · 구매" data-ko="제품 · 구매" data-en="Product · Purchase">제품 · 구매</option>
                 <option value="채용" data-ko="채용" data-en="Careers">채용</option>
                 <option value="기타" data-ko="기타" data-en="Other">기타</option>
@@ -701,62 +486,92 @@ FORM_BLOCK = """      <div class="form-wrap reveal" id="formWrap">
       </div>
 """
 
+
 CONTACT_INFO = """      <div class="reveal">
         <p class="eyebrow on-dark">CONTACT</p>
-        <h2 class="h2 t-ko">함께 일하거나<br>협업하고 싶다면</h2>
-        <h2 class="h2 t-en">Want to work or partner with us?</h2>
+        <h2 class="h2 t-ko">도입, 구매, 제휴,<br>투자 문의를 받습니다</h2>
+        <h2 class="h2 t-en">Adoption, purchase, partnership<br>and investment inquiries</h2>
         <div class="contact-info">
-          <div class="kv"><span class="kv-k"><span class="t-ko">회사</span><span class="t-en">COMPANY</span></span><span class="kv-v"><span class="t-ko">유한회사 에이엠피 · 대표이사 안명원</span><span class="t-en">AMP Co., Ltd. · CEO Ahn Myung-won</span></span></div>
-          <div class="kv"><span class="kv-k">WEB</span><span class="kv-v">amp0404.co.kr</span></div>
+          <div class="kv"><span class="kv-k"><span class="t-ko">회사</span><span class="t-en">COMPANY</span></span><span class="kv-v"><span class="t-ko">컬리버 · 대표이사 정석</span><span class="t-en">CULIVER · CEO Jeong Seok</span></span></div>
+          <div class="kv"><span class="kv-k">WEB</span><span class="kv-v">culiver.ai</span></div>
           <div class="kv">
             <span class="kv-k"><span class="t-ko">주소</span><span class="t-en">ADDRESS</span></span>
-            <span class="addr t-ko">전남 광양시 광양읍 익신산단3길 40, 409호</span>
-            <span class="addr t-en">409, 40 Iksinsandan 3-gil, Gwangyang-eup, Gwangyang, Jeonnam, Korea</span>
+            <span class="addr t-ko">전남 순천시 (상세 주소 준비 중)</span>
+            <span class="addr t-en">Suncheon, Jeonnam, Korea (full address coming soon)</span>
           </div>
-          <div class="kv"><span class="kv-k">EMAIL · TEL</span><span class="kv-v"><span class="t-ko">준비 중입니다. 아래 폼으로 남겨 주세요</span><span class="t-en">Coming soon — please use the form below</span></span></div>
+          <div class="kv"><span class="kv-k">EMAIL · TEL</span><span class="kv-v"><span class="t-ko">준비 중입니다. 문의 폼으로 남겨 주세요</span><span class="t-en">Coming soon. Please use the inquiry form</span></span></div>
         </div>
       </div>
 """
 
 
-def biz_cards():
+def element_tiles(full=False):
     out = ""
-    for c in BIZ:
-        rc = " img-right" if c["right"] else ""
-        chip_html = "".join(f'<span class="chip" style="color:{c["ink"]};background:{c["chipbg"]}">{x}</span>' for x in c["chips"])
-        out += f"""        <a href="{c['file']}" class="biz-card">
-          <div class="biz-media{rc}" role="img" aria-label="{c['nko']} {c['tko']} 이미지" style="background-image:{c['overlay']},url('assets/img/{c['img']}')">
-            <span class="biz-no">{c['no']}</span>
+    for no, ko, en, sko, sen, fko, fen in ELEMENTS:
+        dko, den = (fko, fen) if full else (sko, sen)
+        out += f"""        <article class="tile">
+          <div class="tile-body">
+            <span class="tile-no">{no}</span>
+            <h3 class="t-ko">{ko}</h3><h3 class="t-en">{en}</h3>
+            <p class="t-ko">{dko}</p>
+            <p class="t-en">{den}</p>
           </div>
-          <div class="biz-body">
-            <p class="biz-tag" style="color:{c['ink']}"><span class="t-ko">{c['tko']}</span><span class="t-en">{c['ten']}</span></p>
-            <h3 class="biz-name"><span class="t-ko">{c['nko']}</span><span class="t-en">{c['nen']}</span><span class="rom t-ko">{c['nen']}</span></h3>
-            <p class="biz-desc t-ko">{c['dko']}</p>
-            <p class="biz-desc t-en">{c['den']}</p>
-            <div class="chips">{chip_html}</div>
-            <span class="link-arrow" style="color:{c['ink']}"><span class="t-ko">자세히 보기</span><span class="t-en">Learn more</span> →</span>
-          </div>
-        </a>
+        </article>
 """
     return out
 
 
-def biz_bento():
+def product_cards(points=False):
     out = ""
-    for i, c in enumerate(BIZ):
-        large = " bento-lg" if i == 0 else ""
-        # role="img" sits on a decorative inner layer, not the <a> itself,
-        # so the tile keeps its native "link" role/name from its own
-        # visible text (bento-tag/bento-name) instead of being replaced
-        # by a single Korean-only aria-label.
-        out += f"""        <a href="{c['file']}" class="bento-tile{large}">
-          <span class="bento-bg" role="img" aria-label="{c['nko']} {c['tko']} 이미지" style="background-image:{c['overlay']},url('assets/img/{c['img']}')"></span>
-          <span class="bento-no">{c['no']}</span>
-          <p class="bento-tag"><span class="t-ko">{c['tko']}</span><span class="t-en">{c['ten']}</span></p>
-          <h3 class="bento-name"><span class="t-ko">{c['nko']}</span><span class="t-en">{c['nen']}</span><span class="rom t-ko">{c['nen']}</span></h3>
-        </a>
+    for p in PRODUCTS:
+        pts = ""
+        if points:
+            pts = '          <ul class="ticks">\n' + "".join(
+                f"            <li>{t(ko, en)}</li>\n" for ko, en in p["points"]) + "          </ul>\n"
+        out += f"""        <div class="product">
+          <div class="product-top">
+            <span class="product-cat" style="color:{BRAND}">{t(p['tko'], p['ten'])}</span>
+            <span class="product-status">{t(p['status'], p['statusen'])}</span>
+          </div>
+          <h3>{t(p['nko'], p['nen'])}</h3>
+          <p>{t(p['dko'], p['den'])}</p>
+{pts}        </div>
 """
     return out
+
+
+def result_note(cls="fine-note center"):
+    return f'      <p class="{cls} reveal">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>\n'
+
+
+def result_metrics():
+    out = ""
+    for val, sko, sen, lko, len_, color in RESULTS:
+        suffix = sko if sko == sen else t(sko, sen)
+        out += (f'        <div class="metric"><span class="v" style="color:{color}"><span data-count="{val}">0</span>{suffix}</span>'
+                f'<span class="l">{t(lko, len_)}</span></div>\n')
+    return out
+
+
+def result_stats():
+    out = ""
+    for val, sko, sen, lko, len_, _color in RESULTS:
+        suffix = sko if sko == sen else t(sko, sen)
+        out += (f'      <div class="stat"><div class="stat-num"><span class="val" data-count="{val}">{val}</span>'
+                f'<span class="suffix">{suffix}</span></div><span class="stat-label">{t(lko, len_)}</span></div>\n')
+    return out
+
+
+def panel(head_ko, head_en, rows):
+    """Dark figures panel used where a section has no photo.
+    rows: [(label ko, label en, value ko, value en)]"""
+    body = "".join(f"          <div><dt>{t(lk, le)}</dt><dd>{t(vk, ve)}</dd></div>\n" for lk, le, vk, ve in rows)
+    return f"""      <div class="split-panel">
+        <p class="split-panel-head">{t(head_ko, head_en)}</p>
+        <dl>
+{body}        </dl>
+      </div>
+"""
 
 
 def news_cards(limit=None):
@@ -764,11 +579,19 @@ def news_cards(limit=None):
     (b) instant first paint before assets/js/main.js's setupNews() fetches
     /api/news and replaces this with the live, admin-managed list — so
     admin edits/deletes/new posts show up for JS users, while no-JS
-    visitors still see a working (if static) newsroom."""
+    visitors still see a working (if static) newsroom. A card without a
+    photo gets the typographic panel (tag + date on the theme colour);
+    main.js newsCardHtml() renders the same markup."""
     out = ""
     for i, n in enumerate(NEWS[:limit]):
+        if n["photo"]:
+            photo = (f'<div class="news-photo" role="img" aria-label="{n["title"]} 관련 이미지" '
+                     f'style="background-image:{n["overlay"]},url(\'assets/img/{n["photo"]}\')"></div>')
+        else:
+            photo = (f'<div class="news-photo no-photo" aria-hidden="true" style="background-color:{n["color"]};background-image:{n["overlay"]}">'
+                     f'<span class="np-tag">{t(n["tagko"], n["tagen"])}</span><span class="np-date">{n["date"]}</span></div>')
         out += f"""        <a href="news.html?id=news-{i+1}" class="news-card" data-tag="{n['tagko']}">
-          <div class="news-photo" role="img" aria-label="{n['title']} 관련 이미지" style="background-image:{n['overlay']},url('assets/img/{n['photo']}')"></div>
+          {photo}
           <div class="news-body">
             <div class="news-meta"><span class="news-tag" style="color:{n['color']};background:{n['chipbg']}"><span class="t-ko">{n['tagko']}</span><span class="t-en">{n['tagen']}</span></span><span class="news-date">{n['date']}</span></div>
             <h3><span class="t-ko">{n['title']}</span><span class="t-en">{n['titleen']}</span></h3>
@@ -779,17 +602,26 @@ def news_cards(limit=None):
     return out
 
 
-def roles_list():
-    out = ""
-    for r in ROLES:
-        out += f"""        <a href="careers-{r['slug']}.html" class="role">
-          <span class="role-title"><span class="t-ko">{r['role_ko']}</span><span class="t-en">{r['role_en']}</span></span>
-          <span class="role-team" style="color:{r['color']}"><span class="t-ko">{r['team_ko']}</span><span class="t-en">{r['team_en']}</span></span>
-          <span class="role-loc"><span class="t-ko">{r['loc_ko']}</span><span class="t-en">{r['loc_en']}</span></span>
-          <span class="role-type"><span class="t-ko">{r['type_ko']}</span><span class="t-en">{r['type_en']}</span> →</span>
-        </a>
+def ask_row(ko="도입 상담 문의하기", en="Ask about adoption", href=None):
+    """Contact link that closes an explanatory section (there is no phone
+    number to show, so explanations end at the inquiry form)."""
+    return f'      <div class="ask-row reveal"><a class="more-link" href="{href or ADOPT_HREF}">{t(ko, en)} →</a></div>\n'
+
+
+def cta_band(hko, hen, pko, pen, href, bko, ben, bg="bg-paper", sec_id=None):
+    sid = f' id="{sec_id}"' if sec_id else ""
+    return f"""  <section{sid} class="section {bg}">
+    <div class="wrap reveal">
+      <div class="cta-band">
+        <div>
+          <h2>{t(hko, hen)}</h2>
+          <p>{t(pko, pen)}</p>
+        </div>
+        <a class="btn btn-primary" href="{href}">{t(bko, ben)} →</a>
+      </div>
+    </div>
+  </section>
 """
-    return out
 
 
 def write(name, body, active=None, subpage=True):
@@ -810,166 +642,96 @@ def write(name, body, active=None, subpage=True):
     print("wrote", name, f"({len(html)} bytes)")
 
 
+
+SITE = "컬리버 CULIVER"
 TITLES = {
-    "index.html": ("에이엠피 AMP — 현장에 맞춘 설비, 데이터로 관리하는 물",
-                   "에이엠피(AMP)는 이차전지 폐수처리·공정수 재순환·육상양식·제약화학 수처리 시스템 설비를 설계·제작·설치하고, 실시간 수질 모니터링을 제공합니다."),
-    "about.html": ("회사소개 About — 에이엠피 AMP", "수처리·물 매니지먼트 전문기업 에이엠피(AMP)의 인사말·연혁·조직·회사 개요를 소개합니다."),
-    "business.html": ("사업영역 Business — 에이엠피 AMP", "이차전지 폐수처리·공정수 재순환·육상양식·제약화학 수처리 설비. 에이엠피(AMP)의 사업영역."),
-    "sustainability.html": ("지속가능경영 Sustainability — 에이엠피 AMP", "폐수를 처리해 다시 쓰고, 자원을 순환시키는 일이 곧 에이엠피(AMP)의 사업입니다."),
-    "ir.html": ("실적·인증 — 에이엠피 AMP", "에이엠피(AMP)의 시장 기회, 주요 지표, 인증·실적을 소개합니다."),
-    "newsroom.html": ("뉴스룸 Newsroom — 에이엠피 AMP", "에이엠피(AMP)의 보도자료·소식·채용 소식을 전합니다."),
-    "news.html": ("뉴스룸 Newsroom — 에이엠피 AMP", "에이엠피(AMP)의 보도자료·소식·채용 소식을 전합니다."),
-    "careers.html": ("채용 Careers — 에이엠피 AMP", "수처리 설비 현장에서 함께 일할 사람을 찾습니다. 인재상·채용 절차·공고·복리후생 안내."),
-    "contact.html": ("문의 Contact — 에이엠피 AMP", "수처리 설비·기술상담, 사업 제휴, 제품·구매, 채용 등 에이엠피(AMP)에 문의하세요."),
+    "index.html": (f"흰다리새우 육상 양식, 사료부터 데이터까지 — {SITE}",
+                   "컬리버(CULIVER)는 흰다리새우 육상 양식의 사료·유용미생물·수질·질병 진단·데이터를 하나로 묶은 통합 솔루션 기업입니다."),
+    "about.html": (f"회사소개 About — {SITE}", "컬리버(CULIVER) 회사 소개, 연혁, 회사 개요. 대표이사 정석, 2024년 설립, 본사 전남 순천."),
+    "business.html": (f"흰다리새우 육상 양식 통합 솔루션 — {SITE}", "사료·미생물·수질·질병·데이터 다섯 가지를 하나로 묶은 컬리버의 흰다리새우 육상 양식 통합 솔루션."),
+    "products.html": (f"새우 양식 미생물제제 · pH 완충제 · 관리 플랫폼 — {SITE}", "미생물제제 컬리버 1호, 굴패각 소성분말로 만든 pH 완충제 숨쉘, 양식 관리 플랫폼 Shrimp365."),
+    "sustainability.html": (f"지속가능경영 Sustainability — {SITE}", "컬리버 사업 자료의 생존율·수질·미생물 비용 수치와, 폐굴껍데기로 만든 pH 완충제 숨쉘을 소개합니다."),
+    "ir.html": (f"투자정보 IR — {SITE}", "컬리버(CULIVER)의 시장, 성장 계획과 매출 목표, 인증 현황, IR 문의 안내."),
+    "newsroom.html": (f"뉴스룸 Newsroom — {SITE}", "컬리버(CULIVER)의 보도자료와 소식을 전합니다."),
+    "news.html": (f"뉴스룸 Newsroom — {SITE}", "컬리버(CULIVER)의 보도자료와 소식을 전합니다."),
+    "careers.html": (f"채용 Careers — {SITE}", "컬리버(CULIVER) 채용 안내. 현재 진행 중인 공고는 없으며, 채용 문의는 문의 폼으로 받습니다."),
+    "contact.html": (f"문의 Contact — {SITE}", "도입 상담, 사업 제휴, 투자·IR, 제품·구매, 채용 등 컬리버(CULIVER)에 문의하세요."),
 }
-for _c in BIZ:
-    TITLES[_c["file"]] = (f"{_c['nko']} {_c['nen']} — 에이엠피 AMP", _c["dko"])
-for _r in ROLES:
-    TITLES[f"careers-{_r['slug']}.html"] = (f"{_r['role_ko']} ({_r['team_ko']}) 채용 — 에이엠피 AMP", f"{_r['team_ko']} {_r['role_ko']} 채용 공고")
 
 # ================================================================= HOME
+# hero.jpg is a decorative dark background only (CSS .hero); it is a stock
+# image, so nothing on the page says what it shows and it is not used as a
+# content photo anywhere else.
 home = f"""  <section id="top" class="hero">
     <div class="hero-glow"></div>
     <div class="hero-inner">
-      <p class="hero-eyebrow">AMP · WATER MANAGEMENT</p>
-      <h1 class="t-ko">현장에 맞춘 설비,<br>데이터로 관리하는 물</h1>
-      <h1 class="t-en">Water systems built for the site,<br>managed by data</h1>
-      <p class="hero-lead t-ko">에이엠피(AMP)는 수처리 시스템 설비의 설계·제작·설치·시운전부터 실시간 수질 모니터링까지 맡습니다. 이차전지 공정 설비와 공조부품 제조 기술이 그 바탕입니다.</p>
-      <p class="hero-lead t-en">AMP designs, builds, installs and commissions water-treatment systems, and monitors water quality in real time. Battery-process equipment and HVAC-parts manufacturing are the foundation.</p>
+      <p class="hero-eyebrow">CULIVER · SHRIMP FARMING SOLUTION</p>
+      <h1 class="t-ko">흰다리새우 육상 양식,<br>사료부터 <span class="nb">데이터까지 한 번에</span></h1>
+      <h1 class="t-en">Land-based shrimp farming,<br>from feed to data <span class="nb">in one system</span></h1>
+      <p class="hero-lead t-ko">컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화한 통합 솔루션 기업입니다.</p>
+      <p class="hero-lead t-en">CULIVER is an integrated-solution company that standardizes the five elements of land-based whiteleg shrimp farming: feed, microbes, water, disease and data.</p>
       <div class="hero-cta">
-        <a href="amp.html" class="btn btn-primary"><span class="t-ko">수처리 솔루션 보기</span><span class="t-en">Water solutions</span><span>→</span></a>
-        <a href="contact.html" class="btn btn-ghost"><span class="t-ko">견적·기술상담</span><span class="t-en">Get a quote</span></a>
+        <a href="business.html" class="btn btn-primary">{t('솔루션 보기', 'See the solution')}<span>→</span></a>
+        <a href="products.html" class="btn btn-ghost">{t('제품 보기', 'See products')}</a>
       </div>
     </div>
     <div class="scroll-hint"><span>SCROLL</span><span class="bar"></span></div>
   </section>
 
-  <section class="stats">
+  <section class="stats" aria-label="핵심 지표">
     <div class="wrap stats-grid reveal">
-      <div class="stat"><div class="stat-num"><span class="val" data-count="7">7</span><span class="suffix">단계</span></div><span class="stat-label"><span class="t-ko">수행 프로세스</span><span class="t-en">Process steps</span></span></div>
-      <div class="stat"><div class="stat-num"><span class="val" data-count="4">4</span><span class="suffix">분야</span></div><span class="stat-label"><span class="t-ko">수처리 적용 분야</span><span class="t-en">Applications</span></span></div>
-      <div class="stat"><div class="stat-num"><span class="val" data-count="6">6</span><span class="suffix">종</span></div><span class="stat-label"><span class="t-ko">수질 측정 항목</span><span class="t-en">Quality metrics</span></span></div>
-      <div class="stat"><div class="stat-num"><span class="val" data-count="3">3</span><span class="suffix">개</span></div><span class="stat-label"><span class="t-ko">공신력 인증</span><span class="t-en">Certifications</span></span></div>
-    </div>
+{result_stats()}    </div>
+    <p class="wrap stats-note">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
   </section>
 
   <section class="section bg-paper">
     <div class="wrap">
       <div class="section-head-row reveal">
         <div>
-          <p class="eyebrow">APPLICATION</p>
-          <h2 class="h2 t-ko">물이 다르면, 설비도 달라야 합니다</h2>
-          <h2 class="h2 t-en">Different water needs different systems</h2>
+          <p class="eyebrow">SOLUTION</p>
+          <h2 class="h2 t-ko">흰다리새우 폐사,<br>어떻게 줄이나</h2>
+          <h2 class="h2 t-en">How to lose<br>fewer shrimp</h2>
         </div>
-        <a class="more-link" href="amp.html"><span class="t-ko">수처리 전체 보기</span><span class="t-en">All water solutions</span> →</a>
+        <a class="more-link" href="business.html">{t('솔루션 자세히 보기', 'More on the solution')} →</a>
       </div>
-      <div class="amp-areas reveal-stagger">
-        <article class="amp-area">
-          <div class="amp-area-img" style="background-image:url('assets/img/amp/area-battery.jpg')" role="img" aria-label="이차전지 폐수처리 Pilot 설비"></div>
-          <div class="amp-area-body">
-            <span class="amp-area-no">01</span>
-            <h3 class="t-ko">이차전지 폐수처리</h3><h3 class="t-en">Battery wastewater</h3>
-            <p class="t-ko">전구체·양극재 공정에서 나오는 망초폐수(Na₂SO₄)를 전처리·농축·EDR(전기투석역전)로 처리해 공정수로 재이용합니다.</p>
-            <p class="t-en">Sodium-sulfate wastewater from precursor/cathode processes is pre-treated, concentrated and run through EDR, then reused as process water.</p>
-          </div>
-        </article>
-        <article class="amp-area">
-          <div class="amp-area-img" style="background-image:url('assets/img/amp/area-recycle.jpg')" role="img" aria-label="공정수 재순환 시스템"></div>
-          <div class="amp-area-body">
-            <span class="amp-area-no">02</span>
-            <h3 class="t-ko">공정수 재순환</h3><h3 class="t-en">Process-water reuse</h3>
-            <p class="t-ko">입자 선별·필터 장치로 공정수를 재이용하는 현장 맞춤형 재순환 시스템을 설계·제작합니다.</p>
-            <p class="t-en">Site-specific recirculation systems that screen particles and filter process water for reuse.</p>
-          </div>
-        </article>
-        <article class="amp-area">
-          <div class="amp-area-img" style="background-image:url('assets/img/amp/area-aqua.jpg')" role="img" aria-label="육상양식 물관리"></div>
-          <div class="amp-area-body">
-            <span class="amp-area-no">03</span>
-            <h3 class="t-ko">육상양식 물관리</h3><h3 class="t-en">Aquaculture water</h3>
-            <p class="t-ko">RAS·BFT 양식장의 수질을 센서와 모니터링 프로그램으로 관리하고, 미생물 배양수조를 제작합니다.</p>
-            <p class="t-en">Sensor-based monitoring for RAS/BFT farms, plus microbe culture tanks we build in-house.</p>
-          </div>
-        </article>
-        <article class="amp-area">
-          <div class="amp-area-img" style="background-image:url('assets/img/amp/area-pharma.jpg')" role="img" aria-label="제약·화학 폐수처리"></div>
-          <div class="amp-area-body">
-            <span class="amp-area-no">04</span>
-            <h3 class="t-ko">제약·화학 폐수처리</h3><h3 class="t-en">Pharma &amp; chemical</h3>
-            <p class="t-ko">원수 성상을 분석해 현장마다 다른 폐수에 맞춘 수처리 시스템을 설계·제작·설치합니다.</p>
-            <p class="t-en">We analyze each influent and build treatment systems matched to that site's wastewater.</p>
-          </div>
-        </article>
-      </div>
+      <p class="section-lead reveal">{t('프리미엄 사료와 6종 복합 유용미생물, PCR 기반 질병 조기진단, Shrimp365 데이터 플랫폼으로 ‘감’에 의존하던 양식을 데이터 기반 표준 공정으로 바꿉니다. 다섯 가지 요소를 한 회사에서 제공합니다.',
+        'Premium feed, a 6-strain probiotic blend, PCR-based early disease diagnosis and the Shrimp365 data platform turn farming by feel into a data-based standard process. One company supplies all five elements.')}</p>
+      <div class="tile-grid cols-5 reveal-stagger">
+{element_tiles()}      </div>
     </div>
   </section>
 
   <section class="section tall bg-card">
-    <div class="wrap amp-split reveal">
-      <div class="amp-split-text">
-        <p class="eyebrow">PROCESS · MONITORING</p>
-        <h2 class="h2 t-ko">진단에서 유지관리까지,<br>데이터로 관리합니다</h2>
-        <h2 class="h2 t-en">From diagnosis to upkeep,<br>managed by data</h2>
-        <p class="t-ko">자체 공장에서 구조물과 장치를 직접 제작하기 때문에 설계 변경에도 빠르게 대응합니다. 수질 센서로 측정한 값을 실시간 프로그램에서 확인하고, 이상이 생기면 알림으로 대응합니다.</p>
-        <p class="t-en">We fabricate the structures and devices in our own shop, so design changes are quick. Sensor readings show up in a live program, and anomalies trigger alerts.</p>
-        <ol class="amp-steps">
-          <li><span class="t-ko">현장·수질 진단</span><span class="t-en">Site &amp; water diagnosis</span></li>
-          <li><span class="t-ko">처리목표 설정</span><span class="t-en">Set targets</span></li>
-          <li><span class="t-ko">공정설계</span><span class="t-en">Process design</span></li>
-          <li><span class="t-ko">Pilot·시제품 제작</span><span class="t-en">Pilot build</span></li>
-          <li><span class="t-ko">설비 제작·설치</span><span class="t-en">Build &amp; install</span></li>
-          <li><span class="t-ko">시운전</span><span class="t-en">Commissioning</span></li>
-          <li><span class="t-ko">모니터링·유지관리</span><span class="t-en">Monitor &amp; maintain</span></li>
-        </ol>
-        <p class="amp-metrics-line"><span class="t-ko">실시간 측정 항목</span><span class="t-en">Live metrics</span> · pH · EC · 온도 · 탁도 · TDS · DO</p>
+    <div class="wrap">
+      <div class="section-head-row reveal">
+        <div>
+          <p class="eyebrow">PRODUCTS</p>
+          <h2 class="h2 t-ko">어떤 제품을 쓰나</h2>
+          <h2 class="h2 t-en">Which products are used</h2>
+        </div>
+        <a class="more-link" href="products.html">{t('제품 자세히 보기', 'More on products')} →</a>
       </div>
-      <div class="amp-split-img" style="background-image:url('assets/img/amp/monitoring.jpg')" role="img" aria-label="실시간 수질 모니터링 현장"></div>
+      <div class="product-grid reveal-stagger">
+{product_cards()}      </div>
     </div>
   </section>
 
   <section class="section tall bg-paper">
-    <div class="wrap">
-      <div class="section-head-row reveal">
-        <div>
-          <p class="eyebrow">GROUP</p>
-          <h2 class="h2 t-ko">함께하는 기업</h2>
-          <h2 class="h2 t-en">Companies we work with</h2>
-        </div>
+    <div class="wrap split reveal">
+      <div class="split-text">
+        <p class="eyebrow">DATA · SHRIMP365</p>
+        <h2 class="h2 t-ko">수질과 질병은<br>어떻게 관리하나</h2>
+        <h2 class="h2 t-en">How water and disease<br>are managed</h2>
+        <p class="t-ko">수질은 정해진 횟수로 측정하고, 질병은 PCR 검사로 조기 진단합니다. 수질·생육 데이터는 Shrimp365 플랫폼에서 관리합니다.</p>
+        <p class="t-en">Water is measured on a set schedule, and disease is diagnosed early by PCR test. Water and growth data are managed on the Shrimp365 platform.</p>
+        <a class="more-link" href="business.html#elements">{t('요소별로 자세히 보기', 'See each element')} →</a>
       </div>
-      <p class="sub reveal" style="margin:0 0 28px;max-width:640px"><span class="t-ko">수처리를 중심으로, 스마트양식과 자원 업사이클까지 이어집니다.</span><span class="t-en">Water treatment at the center, reaching into smart aquaculture and resource upcycling.</span></p>
-      <div class="rel-grid reveal-stagger">
-        <article class="rel-card">
-          <div class="rel-img" style="background-image:url('assets/img/amp/reactor.jpg')"></div>
-          <div class="rel-body">
-            <span class="rel-tag">수처리 · 소재·환경</span>
-            <h3>에이엠피 <span class="rom">AMP</span></h3>
-            <p class="t-ko">수처리 시스템 설비, 이차전지 공정 장비, 공조부품 제조.</p>
-            <p class="t-en">Water-treatment systems, battery-process equipment, HVAC parts.</p>
-            <a class="more-link" href="amp.html"><span class="t-ko">자세히</span><span class="t-en">More</span> →</a>
-          </div>
-        </article>
-        <article class="rel-card">
-          <div class="rel-img" style="background-image:url('assets/img/biz-culiver.jpg')"></div>
-          <div class="rel-body">
-            <span class="rel-tag">스마트양식 · AI</span>
-            <h3>컬리버 <span class="rom">CULIVER</span></h3>
-            <p class="t-ko">흰다리새우 스마트양식, 복합 유용미생물·데이터 기반 수질 관리.</p>
-            <p class="t-en">Smart whiteleg-shrimp aquaculture with probiotics and data-driven water care.</p>
-            <a class="more-link" href="culiver-aqua.html"><span class="t-ko">자세히</span><span class="t-en">More</span> →</a>
-          </div>
-        </article>
-        <article class="rel-card">
-          <div class="rel-img" style="background-image:url('assets/img/biz-cobaltive.jpg')"></div>
-          <div class="rel-body">
-            <span class="rel-tag">자원 업사이클 · 디자인</span>
-            <h3>코발티브 <span class="rom">COBALTIVE</span></h3>
-            <p class="t-ko">버려지는 굴 패각을 ‘패각콘크리트’ 소재로 되살려 가구·오브제·굿즈로 만듭니다.</p>
-            <p class="t-en">Discarded oyster shells reborn as ‘shell-concrete’ furniture, objects and goods.</p>
-            <a class="more-link" href="cobaltive.html"><span class="t-ko">자세히</span><span class="t-en">More</span> →</a>
-          </div>
-        </article>
-      </div>
-    </div>
+{panel('측정 · 검사 주기', 'Measurement and test schedule', [
+    ('수질 측정', 'Water measurement', '매일 3회', '3× a day'),
+    ('PCR 검사', 'PCR test', '주 1회', 'Weekly'),
+    ('리포트', 'Report', '주간', 'Weekly'),
+    ('플랫폼', 'Platform', 'Shrimp365', 'Shrimp365'),
+])}    </div>
   </section>
 
   <section class="section tall bg-card">
@@ -980,44 +742,35 @@ home = f"""  <section id="top" class="hero">
           <h2 class="h2 t-ko">소식</h2>
           <h2 class="h2 t-en">News</h2>
         </div>
-        <a class="more-link" href="newsroom.html"><span class="t-ko">뉴스룸 전체 보기</span><span class="t-en">All news</span> →</a>
+        <a class="more-link" href="newsroom.html">{t('뉴스룸 전체 보기', 'All news')} →</a>
       </div>
       <div class="news-grid reveal" id="newsPreview">
 {news_cards(3)}      </div>
     </div>
   </section>
 
-
-  <section class="section bg-card">
-    <div class="wrap reveal">
-      <div class="cta-band">
-        <div>
-          <h2><span class="t-ko">함께 성장할 사람을 찾습니다</span><span class="t-en">Grow with us</span></h2>
-          <p><span class="t-ko">에이엠피와 계열사의 채용 공고를 확인하세요.</span><span class="t-en">See open roles at AMP and its affiliates.</span></p>
-        </div>
-        <a class="btn btn-primary" href="careers.html"><span class="t-ko">채용 보기</span><span class="t-en">Careers</span> →</a>
-      </div>
-    </div>
-  </section>
-"""
+""" + cta_band("우리 양식장에도 적용할 수 있을까", "Could this work on my farm?",
+               "도입 절차, 일정, 비용은 문의 주시면 안내해 드립니다.", "Ask us, and we will explain the adoption steps, schedule and cost.",
+               ADOPT_HREF, "도입 상담 문의", "Ask about adoption", bg="bg-card")
 write("index.html", home, active=None, subpage=False)
 
 # ================================================================= ABOUT
 about = (
-    page_hero("ABOUT AMP", "에이엠피를 소개합니다", "About AMP",
-              "현장·수질 진단부터 설비 제작·설치, 모니터링까지 한 흐름으로 수행하는 수처리 전문기업입니다.",
-              "A water-treatment company that does it all in one flow — from site and water diagnosis to building, installing and monitoring the systems.",
+    page_hero("ABOUT CULIVER", "컬리버를 소개합니다", "About CULIVER",
+              "흰다리새우 육상 양식 통합 솔루션 기업. 2024년 설립, 본사 전남 순천.",
+              "An integrated-solution company for land-based whiteleg shrimp farming. Founded in 2024, headquartered in Suncheon, Jeonnam.",
               [("about.html", "회사소개", "About")])
-    + """  <section class="section bg-paper">
+    + f"""  <section class="section bg-paper">
     <div class="wrap">
-      <div class="greeting reveal">
-        <div class="portrait"><span>AMP</span></div>
-        <div class="body">
-          <p class="t-ko">홈페이지를 방문해 주신 여러분께 감사드립니다. 에이엠피는 수처리·물 매니지먼트 분야에서 현장·수질 진단부터 공정 설계, 설비 제작·설치, 시운전, 모니터링까지 한 흐름으로 수행합니다.</p>
-          <p class="t-ko">이차전지 공정 폐수, 공정수 재순환, 육상양식, 제약·화학 폐수까지 현장마다 물의 성상이 다르다는 점에서 출발합니다. 이 사업의 바탕에는 공조부품 제조가 있습니다. Clad Aluminum Header Pipe를 주문 생산하며 쌓은 가공·품질관리 역량이 수처리 설비 제작의 기반입니다. 현장에 맞춘 설계·제작과 사후관리로 신뢰받는 파트너가 되겠습니다.</p>
-          <p class="t-en">Thank you for visiting. AMP handles water management end to end — site and water diagnosis, process design, fabrication, installation, commissioning and monitoring. It begins from the fact that every site's water is different. Underneath it is our manufacturing base: the machining and quality control built while producing clad-aluminum header pipe to order now underpins how we build water-treatment systems.</p>
-          <div class="sign"><b>유한회사 에이엠피 대표이사 안명원</b><span class="t-ko">안명원 · 대표이사</span><span class="t-en">Ahn Myung-won · CEO, AMP</span></div>
-        </div>
+      <div class="intro-block reveal">
+        <p class="eyebrow">COMPANY</p>
+        <h2 class="h2 t-ko">어떤 회사인가</h2>
+        <h2 class="h2 t-en">What CULIVER does</h2>
+        <p class="t-ko">컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화한 통합 솔루션 기업입니다. 2024년 설립, 본사 전남 순천.</p>
+        <p class="t-ko">프리미엄 사료와 6종 복합 유용미생물, PCR 기반 질병 조기진단, Shrimp365 데이터 플랫폼으로 ‘감’에 의존하던 양식을 데이터 기반 표준 공정으로 바꿉니다.</p>
+        <p class="t-en">CULIVER is an integrated-solution company that standardizes the five elements of land-based whiteleg shrimp farming: feed, microbes, water, disease and data. Founded in 2024, headquartered in Suncheon, Jeonnam.</p>
+        <p class="t-en">Premium feed, a 6-strain probiotic blend, PCR-based early disease diagnosis and the Shrimp365 data platform turn farming by feel into a data-based standard process.</p>
+        <a class="more-link" href="business.html">{t('솔루션 보기', 'See the solution')} →</a>
       </div>
     </div>
   </section>
@@ -1025,53 +778,28 @@ about = (
   <section class="section tall bg-card">
     <div class="wrap">
       <div class="section-intro reveal">
-        <p class="eyebrow">OUR VALUES</p>
+        <p class="eyebrow">HOW WE WORK</p>
         <h2 class="h2 t-ko">일하는 방식</h2>
         <h2 class="h2 t-en">How we work</h2>
-        <p class="lead"><span class="t-ko">전문성, 신뢰, 도전. 에이엠피가 일하는 방식입니다.</span><span class="t-en">Professionalism, trust, challenge — the way AMP works.</span></p>
       </div>
-      <div class="about-grid">
-        <div></div>
 """
     + VALUES
-    + """      </div>
-    </div>
+    + """    </div>
   </section>
 
   <section id="history" class="section tall bg-paper">
     <div class="wrap">
       <div class="hist-head reveal">
         <p class="eyebrow">HISTORY</p>
-        <h2 class="h2 t-ko">걸어온 길</h2>
-        <h2 class="h2 t-en">How we got here</h2>
+        <h2 class="h2 t-ko">연혁</h2>
+        <h2 class="h2 t-en">History</h2>
       </div>
 """
     + HISTORY_BLOCK
     + """    </div>
   </section>
 
-  <section id="org" class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow">ORGANIZATION</p>
-        <h2 class="h2 t-ko">사업 구조</h2>
-        <h2 class="h2 t-en">Business structure</h2>
-        <p class="lead"><span class="t-ko">수처리 설비를 중심으로, 공조부품 제조와 이차전지 공정장비가 이를 뒷받침합니다.</span><span class="t-en">Water-treatment systems at the center, supported by HVAC-parts manufacturing and battery-process equipment.</span></p>
-      </div>
-      <div class="org reveal">
-        <div class="org-top"><div class="t">유한회사 에이엠피</div><div class="s">AMP Co., Ltd.</div></div>
-        <div class="org-stem"></div>
-        <div class="org-row">
-          <a class="org-node" href="amp.html"><div class="nm">수처리 설비</div><div class="en">WATER</div><div class="role">설계·제작·설치·모니터링</div></a>
-          <a class="org-node" href="amp.html" style="border-top-color:#1B6E7D"><div class="nm">공조부품 제조</div><div class="en">HVAC</div><div class="role">Clad AL Header Pipe</div></a>
-          <a class="org-node" href="amp.html" style="border-top-color:#4FA3A5"><div class="nm">이차전지 공정장비</div><div class="en">BATTERY</div><div class="role">공침반응기·폐수처리</div></a>
-          <a class="org-node" href="ir.html" style="border-top-color:#3E7C4F"><div class="nm">연구전담부서</div><div class="en">R&amp;D</div><div class="role">공정·소재 연구</div></a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section tall bg-paper">
+  <section id="overview" class="section tall bg-card">
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">COMPANY OVERVIEW</p>
@@ -1079,145 +807,187 @@ about = (
         <h2 class="h2 t-en">At a glance</h2>
       </div>
       <dl class="overview reveal">
-        <div class="row"><dt><span class="t-ko">회사명</span><span class="t-en">Company</span></dt><dd>유한회사 에이엠피 · AMP Co., Ltd.</dd></div>
-        <div class="row"><dt><span class="t-ko">대표이사</span><span class="t-en">CEO</span></dt><dd><span class="t-ko">안명원</span><span class="t-en">Ahn Myung-won</span></dd></div>
-        <div class="row"><dt><span class="t-ko">설립</span><span class="t-en">Founded</span></dt><dd><span class="t-ko">2025년 1월 (사업 개시)</span><span class="t-en">January 2025</span></dd></div>
-        <div class="row"><dt><span class="t-ko">사업자등록번호</span><span class="t-en">Business Reg.</span></dt><dd>171-81-03763</dd></div>
-        <div class="row"><dt><span class="t-ko">사업영역</span><span class="t-en">Businesses</span></dt><dd><span class="t-ko">수처리 시스템 설비 · 공조부품 제조 · 이차전지 공정장비</span><span class="t-en">Water-treatment systems · HVAC parts · battery-process equipment</span></dd></div>
-        <div class="row"><dt><span class="t-ko">본사</span><span class="t-en">HQ</span></dt><dd><span class="t-ko">전남 광양시 광양읍 익신산단3길 40, 409호</span><span class="t-en">409, 40 Iksinsandan 3-gil, Gwangyang-eup, Gwangyang, Jeonnam</span></dd></div>
-        <div class="row"><dt><span class="t-ko">사업장</span><span class="t-en">Sites</span></dt><dd><span class="t-ko">공장 — 광양 태인동 국가산업단지 · 지점·연구 — 여수 융합지구</span><span class="t-en">Plant — Taein-dong National Complex, Gwangyang · Branch/R&amp;D — Yeosu</span></dd></div>
-        <div class="row"><dt><span class="t-ko">인증</span><span class="t-en">Certifications</span></dt><dd><span class="t-ko">벤처기업 · 뿌리기업 · ISO 9001</span><span class="t-en">Venture firm · Root industry · ISO 9001</span></dd></div>
-        <div class="row"><dt><span class="t-ko">홈페이지</span><span class="t-en">Web</span></dt><dd>amp0404.co.kr</dd></div>
+        <div class="row"><dt><span class="t-ko">회사명</span><span class="t-en">Company</span></dt><dd>컬리버 · CULIVER</dd></div>
+        <div class="row"><dt><span class="t-ko">대표이사</span><span class="t-en">CEO</span></dt><dd><span class="t-ko">정석</span><span class="t-en">Jeong Seok</span></dd></div>
+        <div class="row"><dt><span class="t-ko">설립</span><span class="t-en">Founded</span></dt><dd><span class="t-ko">2024년</span><span class="t-en">2024</span></dd></div>
+        <div class="row"><dt><span class="t-ko">사업</span><span class="t-en">Business</span></dt><dd><span class="t-ko">흰다리새우 육상 양식 통합 솔루션 (사료 · 유용미생물 · 수질 · 질병 진단 · 데이터)</span><span class="t-en">Integrated solution for land-based whiteleg shrimp farming (feed · probiotics · water · disease diagnosis · data)</span></dd></div>
+        <div class="row"><dt><span class="t-ko">제품</span><span class="t-en">Products</span></dt><dd><a href="products.html"><span class="t-ko">컬리버 1호 · 숨쉘 · Shrimp365</span><span class="t-en">Culiver No.1 · SUMSHELL · Shrimp365</span></a></dd></div>
+        <div class="row"><dt><span class="t-ko">인증 · 실적</span><span class="t-en">Credentials</span></dt><dd><a href="ir.html#credentials"><span class="t-ko">투자정보의 인증 · 실적 목록 보기</span><span class="t-en">See the credentials list under IR</span></a></dd></div>
+        <div class="row"><dt><span class="t-ko">본사</span><span class="t-en">HQ</span></dt><dd><span class="t-ko">전남 순천시</span><span class="t-en">Suncheon, Jeonnam</span></dd></div>
+        <div class="row"><dt><span class="t-ko">홈페이지</span><span class="t-en">Web</span></dt><dd>culiver.ai</dd></div>
+        <div class="row"><dt><span class="t-ko">연락처</span><span class="t-en">Contact</span></dt><dd><a href="contact.html"><span class="t-ko">전화·이메일은 준비 중입니다. 문의 폼을 이용해 주세요</span><span class="t-en">Phone and e-mail coming soon. Please use the inquiry form</span></a></dd></div>
       </dl>
-    </div>
-  </section>
-
-  <section id="ci" class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow">BRAND IDENTITY</p>
-        <h2 class="h2 t-ko">브랜드 컬러</h2>
-        <h2 class="h2 t-en">Brand colors</h2>
-        <p class="lead"><span class="t-ko">물과 설비, 데이터를 담은 에이엠피의 색입니다.</span><span class="t-en">AMP's palette — water, equipment, and data.</span></p>
-      </div>
-      <div class="ci-grid reveal-stagger">
-        <div class="swatch"><div class="chip" style="background:#06202B"></div><div class="meta"><div class="nm">Abyss</div><div class="hex">#06202B</div></div></div>
-        <div class="swatch"><div class="chip" style="background:#0E4E78"></div><div class="meta"><div class="nm">컬리버 Blue</div><div class="hex">#0E4E78</div></div></div>
-        <div class="swatch"><div class="chip" style="background:#1B6E7D"></div><div class="meta"><div class="nm">에이엠피 Tide</div><div class="hex">#1B6E7D</div></div></div>
-        <div class="swatch"><div class="chip" style="background:#A88F63"></div><div class="meta"><div class="nm">코발티브 Sand</div><div class="hex">#A88F63</div></div></div>
-        <div class="swatch"><div class="chip" style="background:#3E7C4F"></div><div class="meta"><div class="nm">수신제팜 Green</div><div class="hex">#3E7C4F</div></div></div>
-        <div class="swatch"><div class="chip" style="background:#4FA3A5"></div><div class="meta"><div class="nm">Current</div><div class="hex">#4FA3A5</div></div></div>
-      </div>
     </div>
   </section>
 """
 )
 write("about.html", about, active="about.html")
 
-# ================================================================= BUSINESS
+# ================================================================= SOLUTION (business.html)
+# Each fact is explained once, in the five element tiles. There is no
+# adoption procedure / schedule / price here because the company has not
+# supplied one: that block only points to the inquiry form.
 business = (
-    page_hero("OUR BUSINESS", "에이엠피와 함께하는 사업", "AMP and partner businesses",
-              "수처리를 중심으로, 스마트양식과 자원 업사이클이 물과 자원으로 이어집니다.",
-              "Water treatment at the center, connected through water and resources to smart aquaculture and resource upcycling.",
-              [("business.html", "사업영역", "Business")])
-    + """  <section id="cycle" class="section bg-paper">
+    page_hero("SOLUTION", "흰다리새우 육상 양식 통합 솔루션", "An integrated solution for land-based shrimp farming",
+              "프리미엄 사료, 복합 유용미생물, 질병 조기진단, 수질 데이터 관리를 하나로 묶었습니다.",
+              "Premium feed, complex probiotics, early disease diagnosis and data-based water management in one system.",
+              [("business.html", "솔루션", "Solution")], bg=DEEP_GRADIENT)
+    + f"""  <section id="problem" class="section bg-paper">
     <div class="wrap">
-      <div class="cycle-head reveal">
-        <p class="eyebrow">THE LOOP</p>
-        <h2 class="h2 t-ko">한 사업의 부산물이<br>다른 사업의 원료가 됩니다</h2>
-        <h2 class="h2 t-en">One business's byproduct feeds another</h2>
-        <p class="sub t-ko">각 사업을 눌러 어떤 역할을 하는지 확인해 보세요.</p>
-        <p class="sub t-en">Tap a business to see the role it plays.</p>
+      <div class="intro-block reveal">
+        <p class="eyebrow">WHY</p>
+        <h2 class="h2 t-ko">흰다리새우 폐사,<br>어떻게 줄이나</h2>
+        <h2 class="h2 t-en">How to lose<br>fewer shrimp</h2>
+        <p class="t-ko">컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화한 통합 솔루션 기업입니다. ‘감’에 의존하던 양식을 데이터 기반 표준 공정으로 바꿉니다.</p>
+        <p class="t-ko">유용미생물로 사육수 수질을 개선하고 유해균을 억제하며, 급성간췌장괴사병·흰반점바이러스 같은 질병은 조기에 진단합니다. 다섯 가지 요소를 한 회사에서 제공합니다.</p>
+        <p class="t-en">CULIVER is an integrated-solution company that standardizes the five elements of land-based whiteleg shrimp farming: feed, microbes, water, disease and data. It turns farming by feel into a data-based standard process.</p>
+        <p class="t-en">Probiotics improve the rearing water and suppress harmful bacteria, and diseases such as AHPND and white-spot virus are diagnosed early. One company supplies all five elements.</p>
       </div>
-"""
-    + CYCLE_BLOCK
-    + """    </div>
+    </div>
+  </section>
+
+  <section id="elements" class="section tall bg-card">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">FIVE ELEMENTS</p>
+        <h2 class="h2 t-ko">요소마다 무엇을 하나</h2>
+        <h2 class="h2 t-en">What each element does</h2>
+      </div>
+      <div class="tile-grid cols-5 reveal-stagger">
+{element_tiles(full=True)}      </div>
+    </div>
+  </section>
+
+  <section id="results" class="section tall bg-paper">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">FIGURES</p>
+        <h2 class="h2 t-ko">어떤 수치가 나왔나</h2>
+        <h2 class="h2 t-en">The figures</h2>
+      </div>
+      <div class="metrics bento-metrics reveal-stagger">
+{result_metrics()}      </div>
+{result_note()}    </div>
   </section>
 
   <section class="section tall bg-card">
     <div class="wrap">
       <div class="section-intro reveal">
-        <p class="eyebrow">AFFILIATES</p>
-        <h2 class="h2 t-ko">네 개의 계열사</h2>
-        <h2 class="h2 t-en">Four affiliates</h2>
-        <p class="lead"><span class="t-ko">각 계열사를 눌러 사업·기술·제품을 자세히 확인하세요.</span><span class="t-en">Tap each affiliate for its business, technology, and products.</span></p>
+        <p class="eyebrow">RELATED</p>
+        <h2 class="h2 t-ko">함께 보면 좋은 내용</h2>
+        <h2 class="h2 t-en">Related</h2>
       </div>
-      <div class="biz-list reveal-stagger">
-"""
-    + biz_cards()
-    + """      </div>
+      <div class="related-grid reveal-stagger">
+        <a class="related-card" href="products.html">
+          <span class="ic">📦</span>
+          <span class="body"><span class="kicker">{t('제품', 'PRODUCTS')}</span><span class="title">{t('컬리버 1호 · 숨쉘 · Shrimp365', 'Culiver No.1 · SUMSHELL · Shrimp365')}</span></span>
+        </a>
+        <a class="related-card" href="news.html?id=news-1">
+          <span class="ic">📰</span>
+          <span class="body"><span class="kicker">{t('소식', 'NEWS')}</span><span class="title">{t(NEWS[0]['title'], NEWS[0]['titleen'])}</span></span>
+        </a>
+      </div>
     </div>
   </section>
 
-  <section class="section bg-paper">
-    <div class="wrap reveal">
-      <div class="cta-band">
-        <div>
-          <h2><span class="t-ko">이 사업에서 함께할 사람을 찾습니다</span><span class="t-en">We're hiring across these businesses</span></h2>
-          <p><span class="t-ko">양식·수처리·소재·스마트팜, 네 계열사의 채용 공고를 확인하세요.</span><span class="t-en">See open roles across aquaculture, water treatment, materials, and smart farming.</span></p>
-        </div>
-        <a class="btn btn-primary" href="careers.html"><span class="t-ko">채용 공고 보기</span><span class="t-en">View openings</span> →</a>
-      </div>
-    </div>
-  </section>
 """
+    + cta_band("도입 절차는 어떻게 되나", "How does adoption work?",
+               "도입 절차, 일정, 비용은 문의 주시면 안내해 드립니다.", "Ask us, and we will explain the adoption steps, schedule and cost.",
+               ADOPT_HREF, "도입 상담 문의", "Ask about adoption", sec_id="adoption")
 )
 write("business.html", business, active="business.html")
 
+# ================================================================= PRODUCTS
+products = (
+    page_hero("PRODUCTS", "제품", "Products",
+              "미생물제제 컬리버 1호, pH 완충제 숨쉘, 양식 관리 플랫폼 Shrimp365.",
+              "Culiver No.1 microbial agent, SUMSHELL pH buffer, and the Shrimp365 farm-management platform.",
+              [("products.html", "제품", "Products")], bg=DEEP_GRADIENT)
+    + f"""  <section class="section bg-paper">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">LINEUP</p>
+        <h2 class="h2 t-ko">어떤 제품이 있나</h2>
+        <h2 class="h2 t-en">The products</h2>
+        <p class="lead">{t('컬리버 1호와 숨쉘은 양산 중이고, Shrimp365는 운영 중입니다.', 'Culiver No.1 and SUMSHELL are in production, and Shrimp365 is live.')}</p>
+      </div>
+      <div class="product-grid product-grid-lg reveal-stagger">
+{product_cards(points=True)}      </div>
+      <p class="fine-note reveal">{t('규격, 사용량, 가격, 구매 방법은 홈페이지에 공개하지 않고 있습니다. 문의 폼으로 남겨 주시면 안내해 드립니다.', 'Specifications, dosage, pricing and how to order are not published on this site. Send us a message through the inquiry form and we will explain.')} <a href="{PRODUCT_HREF}">{t('제품 문의하기', 'Ask about a product')} →</a></p>
+    </div>
+  </section>
+
+  <section class="section tall bg-card">
+    <div class="wrap split reveal">
+      <div class="split-text">
+        <p class="eyebrow">IN THE SOLUTION</p>
+        <h2 class="h2 t-ko">세 제품은 솔루션의<br>어느 요소에 쓰이나</h2>
+        <h2 class="h2 t-en">Where each product<br>fits in the solution</h2>
+        <p class="t-ko">세 제품은 컬리버 통합 솔루션의 다섯 가지 요소 가운데 미생물, 수질, 데이터에 해당합니다.</p>
+        <p class="t-en">The three products cover the microbes, water and data elements among the five in CULIVER's integrated solution.</p>
+        <a class="more-link" href="business.html#elements">{t('다섯 가지 요소 보기', 'See the five elements')} →</a>
+      </div>
+{panel('제품 · 요소', 'Product · element', [
+    ('컬리버 1호', 'Culiver No.1', '미생물', 'Microbes'),
+    ('숨쉘', 'SUMSHELL', '수질', 'Water'),
+    ('Shrimp365', 'Shrimp365', '데이터', 'Data'),
+])}    </div>
+  </section>
+
+"""
+    + cta_band("제품은 어떻게 구매하나", "How to buy",
+               "구매 방법과 가격은 문의 주시면 안내해 드립니다.", "Ask us, and we will explain how to order and the pricing.",
+               PRODUCT_HREF, "제품 · 구매 문의", "Product inquiry")
+)
+write("products.html", products, active="products.html")
+
 # ================================================================= SUSTAINABILITY
+# Bare figures with their source label, plus the one material fact about
+# SUMSHELL. No causal claims: the company material does not make them.
+_sus_cards = "".join(
+    f"""        <div class="esg-card">
+          <span class="label">{i+1:02d}</span>
+          <h3 class="esg-figure"><span data-count="{val}">0</span>{sko if sko == sen else t(sko, sen)}</h3>
+          <p>{t(lko, len_)}</p>
+        </div>
+""" for i, (val, sko, sen, lko, len_, _c) in enumerate(RESULTS))
+
 sustain = (
-    page_hero("SUSTAINABILITY", "지속가능성은 저희 사업의 기본입니다", "Sustainability is built into what we do",
-              "폐수를 처리해 다시 쓰고 자원을 순환시키는 일이 곧 에이엠피가 하는 사업입니다.",
-              "Treating and reusing water, and circulating resources, is AMP's actual business.",
+    page_hero("SUSTAINABILITY", "지속가능경영", "Sustainability",
+              "생존율·수질·미생물 비용 수치와, 폐굴껍데기로 만든 숨쉘을 소개합니다.",
+              "The survival, water and microbial-cost figures, and SUMSHELL, which is made from waste oyster shell.",
               [("sustainability.html", "지속가능경영", "Sustainability")])
-    + """  <section class="section esg">
+    + f"""  <section class="section esg">
     <div class="esg-glow"></div>
     <div class="wrap esg-inner">
       <div class="reveal">
-        <p class="eyebrow on-dark">E · S · G</p>
+        <p class="eyebrow on-dark">FIGURES</p>
         <div class="esg-head">
-          <h2 class="h2 t-ko">사업 안에 담긴 지속가능성</h2>
-          <h2 class="h2 t-en">Sustainability built into the business</h2>
-          <p class="sub t-ko">환경·사회·지배구조를 각 사업을 만드는 기준으로 삼습니다.</p>
-          <p class="sub t-en">We treat environment, society, and governance as the basis for how each business is run.</p>
+          <h2 class="h2 t-ko">관련 수치</h2>
+          <h2 class="h2 t-en">The figures</h2>
+          <p class="sub">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
         </div>
       </div>
-"""
-    + ESG_CARDS
-    + """    </div>
+      <div class="esg-grid reveal">
+{_sus_cards}      </div>
+    </div>
   </section>
 
   <section class="section tall bg-paper">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow">IMPACT</p>
-        <h2 class="h2 t-ko">성과 지표</h2>
-        <h2 class="h2 t-en">Our impact</h2>
-        <p class="lead"><span class="t-ko">기술로 만든 실측 성과입니다. 데이터 기반 표준 공정이 자원 효율과 생산성을 동시에 끌어올립니다.</span><span class="t-en">Measured results from technology — a data-driven standard process that raises both resource efficiency and productivity.</span></p>
+    <div class="wrap split reveal">
+      <div class="split-text">
+        <p class="eyebrow">REUSE</p>
+        <h2 class="h2 t-ko">굴 껍데기는<br>어디에 쓰이나</h2>
+        <h2 class="h2 t-en">Where the oyster<br>shell goes</h2>
+        <p class="t-ko">숨쉘은 폐굴껍데기(굴패각 소성분말)로 만든 양식장 수질 pH 완충제입니다. 시험성적서를 보유하고 있으며 양산 중입니다.</p>
+        <p class="t-en">SUMSHELL is a pH buffer for farm water made from waste oyster shell (calcined oyster-shell powder). A test report is on file, and it is in production.</p>
+        <a class="more-link" href="products.html">{t('제품 보기', 'See products')} →</a>
       </div>
-      <div class="metrics bento-metrics reveal-stagger">
-        <div class="metric"><span class="v" style="color:#0E4E78"><span data-count="70">0</span>%</span><span class="l"><span class="t-ko">흰다리새우 생존율</span><span class="t-en">Shrimp survival</span></span></div>
-        <div class="metric"><span class="v" style="color:#14606E"><span data-count="65">0</span>%</span><span class="l"><span class="t-ko">미생물 비용 절감</span><span class="t-en">Microbe cost cut</span></span></div>
-        <div class="metric"><span class="v" style="color:#6E5D38">패각콘크리트</span><span class="l"><span class="t-ko">굴패각 자원화</span><span class="t-en">Shell upcycling</span></span></div>
-        <div class="metric"><span class="v" style="color:#1B6E7D"><span data-count="7">0</span>일</span><span class="l"><span class="t-ko">수질 정상화 기간</span><span class="t-en">Water recovery</span></span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section tall contact">
-    <div class="wrap">
-      <div class="section-intro on-dark reveal">
-        <p class="eyebrow on-dark">OUR COMMITMENTS</p>
-        <h2 class="h2 t-ko">지속가능을 위한 약속</h2>
-        <h2 class="h2 t-en">What we commit to</h2>
-      </div>
-      <div class="commitments reveal-stagger">
-        <div class="commitment"><span class="no">01</span><div><h3><span class="t-ko">유용미생물 기반 저투입 생산</span><span class="t-en">Probiotic-based, low-input production</span></h3><p><span class="t-ko">복합 유용미생물과 데이터 관리로 약품 의존과 폐사를 낮추고 사료·투입 비용을 줄입니다.</span><span class="t-en">Complex probiotics and data management reduce chemical dependence, mortality, and feed/input costs.</span></p></div></div>
-        <div class="commitment"><span class="no">02</span><div><h3><span class="t-ko">자원 순환의 확대</span><span class="t-en">Expanding resource circulation</span></h3><p><span class="t-ko">굴 패각 업사이클을 넘어 부산물을 원료로 되돌리는 순환 범위를 넓혀 갑니다.</span><span class="t-en">Beyond shell upcycling, we keep widening the loop that returns byproducts to raw materials.</span></p></div></div>
-        <div class="commitment"><span class="no">03</span><div><h3><span class="t-ko">지역사회와의 상생</span><span class="t-en">Coexistence with communities</span></h3><p><span class="t-ko">생산의 현장인 어촌·산지와 일자리·가치를 나누며 함께 성장합니다.</span><span class="t-en">We grow together with the fishing villages and farmlands where we produce.</span></p></div></div>
-        <div class="commitment"><span class="no">04</span><div><h3><span class="t-ko">투명한 지배구조</span><span class="t-en">Transparent governance</span></h3><p><span class="t-ko">데이터에 기반한 의사결정과 투명한 정보 공개를 지향합니다.</span><span class="t-en">We pursue data-driven decisions and transparent disclosure.</span></p></div></div>
-      </div>
-    </div>
+{panel('숨쉘 SUMSHELL', 'SUMSHELL', [
+    ('원료', 'Material', '굴패각 소성분말', 'Calcined oyster shell'),
+    ('용도', 'Use', 'pH 완충', 'pH buffer'),
+    ('상태', 'Status', '양산중', 'In production'),
+])}    </div>
   </section>
 
   <section class="section tall bg-card">
@@ -1225,12 +995,12 @@ sustain = (
       <div class="section-intro reveal">
         <p class="eyebrow">REPORTS</p>
         <h2 class="h2 t-ko">지속가능경영 자료</h2>
-        <h2 class="h2 t-en">Reports &amp; resources</h2>
-        <p class="lead"><span class="t-ko">지속가능경영 보고서를 준비 중입니다. 실제 파일로 링크를 교체하세요.</span><span class="t-en">A sustainability report is in preparation — replace with a real file.</span></p>
+        <h2 class="h2 t-en">Reports</h2>
+        <p class="lead">{t('지속가능경영 보고서는 준비 중입니다. 필요한 자료가 있으면 문의해 주세요.', 'A sustainability report is in preparation. If you need specific material, please ask.')}</p>
       </div>
       <div class="report-row reveal">
-        <span class="btn-outline is-disabled" aria-disabled="true"><span class="t-ko">📄 지속가능경영 보고서 (준비 중)</span><span class="t-en">📄 Sustainability report (soon)</span></span>
-        <a class="btn-outline" href="contact.html"><span class="t-ko">문의하기</span><span class="t-en">Contact us</span> →</a>
+        <span class="btn-outline is-disabled" aria-disabled="true">{t('📄 지속가능경영 보고서 (준비 중)', '📄 Sustainability report (coming soon)')}</span>
+        <a class="btn-outline" href="contact.html">{t('문의하기', 'Contact us')} →</a>
       </div>
     </div>
   </section>
@@ -1239,88 +1009,81 @@ sustain = (
 write("sustainability.html", sustain, active="sustainability.html")
 
 # ================================================================= IR / INVESTOR RELATIONS
-# Structure is real; figures/filings are placeholders clearly marked
-# "준비 중 / soon" since there is no actual financial data yet.
-ir_contact = "contact.html?" + urllib.parse.urlencode({"type": "설비·기술상담"})
+# Market figures and credentials are from the company's IR deck. Revenue
+# numbers are business-plan TARGETS and are labelled as such; filings are
+# marked "준비 중" because none have been supplied.
+_chip = f'style="background:{CHIP_BG};color:{BRAND}"'
+cred_chips = "".join(f'        <span class="chip" {_chip}>{t(ko, en)}</span>\n' for ko, en in CREDENTIALS)
+
 ir = (
-    page_hero("RECORD · CERTIFICATIONS", "실적·인증", "Record & Certifications",
-              "자체 제작 역량과 데이터 기반 물관리로 쌓아온 에이엠피의 강점과 공신력입니다.",
-              "AMP's strengths and credentials — built on in-house fabrication and data-driven water management.",
-              [("ir.html", "실적·인증", "Record")])
-    + """  <section class="section tall bg-paper">
+    page_hero("INVESTOR RELATIONS", "투자정보", "Investor Relations",
+              "컬리버가 보는 시장, 성장 계획, 인증 현황을 안내합니다.",
+              "The market CULIVER is in, its growth plan, and its credentials.",
+              [("ir.html", "투자정보", "IR")])
+    + f"""  <section class="section tall bg-paper">
     <div class="wrap">
       <div class="section-intro reveal">
-        <p class="eyebrow">STRENGTHS</p>
-        <h2 class="h2 t-ko">에이엠피의 강점</h2>
-        <h2 class="h2 t-en">What sets AMP apart</h2>
-        <p class="lead"><span class="t-ko">설계부터 제작·설치·사후관리까지 한 흐름으로 수행하는 수처리 전문기업입니다.</span><span class="t-en">A water-treatment specialist that handles design, fabrication, installation and aftercare in one flow.</span></p>
+        <p class="eyebrow">MARKET</p>
+        <h2 class="h2 t-ko">시장</h2>
+        <h2 class="h2 t-en">Market</h2>
+        <p class="lead">{t('국내 새우 자급률은 10%입니다. 시장의 경쟁 축은 생산량에서 지속가능성과 기술로 이동하고 있습니다.',
+                          "Korea's shrimp self-sufficiency is 10%. Competition in the market is shifting from volume to sustainability and technology.")}</p>
       </div>
-      <div class="commitments reveal-stagger">
-        <div class="commitment"><span class="no">01</span><div><h3><span class="t-ko">자체 제작 역량</span><span class="t-en">In-house fabrication</span></h3><p><span class="t-ko">자체 공장에서 구조물과 장치를 직접 제작해 설계 변경에도 빠르게 대응합니다.</span><span class="t-en">We fabricate structures and devices in our own shop, so design changes are quick.</span></p></div></div>
-        <div class="commitment"><span class="no">02</span><div><h3><span class="t-ko">데이터 기반 물관리</span><span class="t-en">Data-driven water</span></h3><p><span class="t-ko">수질 센서와 실시간 모니터링 프로그램으로 물 상태를 확인하고 이상에 대응합니다.</span><span class="t-en">Sensors and a live monitoring program track water and respond to anomalies.</span></p></div></div>
-        <div class="commitment"><span class="no">03</span><div><h3><span class="t-ko">제조 품질관리</span><span class="t-en">Manufacturing quality</span></h3><p><span class="t-ko">공조부품 제조로 쌓은 작업표준서 기반 품질관리가 수처리 설비 제작의 바탕입니다.</span><span class="t-en">Standardized quality control from HVAC-parts manufacturing underpins our water systems.</span></p></div></div>
+      <div class="metrics bento-metrics reveal-stagger">
+        <div class="metric"><span class="v" style="color:{BRAND}">{t('160조', '₩160T')}</span><span class="l">{t('글로벌 양식 시장', 'Global aquaculture market')}</span></div>
+        <div class="metric"><span class="v" style="color:{TIDE_INK}"><span data-count="10">0</span>%</span><span class="l">{t('국내 새우 자급률', 'Domestic shrimp self-sufficiency')}</span></div>
+        <div class="metric"><span class="v" style="color:{TIDE}"><span data-count="70">0</span>%</span><span class="l">{t('흰다리새우 생존율', 'Whiteleg shrimp survival rate')}</span></div>
       </div>
-    </div>
+{result_note()}    </div>
   </section>
 
   <section class="section tall bg-card">
     <div class="wrap">
       <div class="section-intro reveal">
-        <p class="eyebrow">KEY FIGURES</p>
-        <h2 class="h2 t-ko">핵심 지표</h2>
-        <h2 class="h2 t-en">Key figures</h2>
+        <p class="eyebrow">ROADMAP</p>
+        <h2 class="h2 t-ko">성장 계획 · 매출 목표</h2>
+        <h2 class="h2 t-en">Growth plan · revenue targets</h2>
+        <p class="lead">{t('유용미생물제제와 양식 관리 솔루션을 기반으로 국내외 시장에 확장하며, IPO를 목표로 합니다. 아래 수치는 회사 사업계획상의 목표치이며 실적이 아닙니다.',
+                          "Building on probiotics and the farm-management solution, the company plans to expand in Korea and overseas, with an IPO as its goal. The figures below are business-plan targets, not results.")}</p>
       </div>
       <div class="metrics bento-metrics reveal-stagger">
-        <div class="metric"><span class="v" style="color:#14606E"><span data-count="4">0</span></span><span class="l"><span class="t-ko">수처리 적용 분야</span><span class="t-en">Applications</span></span></div>
-        <div class="metric"><span class="v" style="color:#1B6E7D"><span data-count="7">0</span></span><span class="l"><span class="t-ko">수행 프로세스 단계</span><span class="t-en">Process steps</span></span></div>
-        <div class="metric"><span class="v" style="color:#4FA3A5"><span data-count="6">0</span>종</span><span class="l"><span class="t-ko">실시간 수질 측정</span><span class="t-en">Live metrics</span></span></div>
-        <div class="metric"><span class="v" style="color:#06202B">ISO 9001</span><span class="l"><span class="t-ko">품질경영 인증</span><span class="t-en">Quality cert</span></span></div>
+        <div class="metric"><span class="v" style="color:{BRAND}">{t('5.5억', '₩0.55B')}</span><span class="l">{t('2025 매출 목표', '2025 revenue target')}</span></div>
+        <div class="metric"><span class="v" style="color:{TIDE_INK}">{t('58억', '₩5.8B')}</span><span class="l">{t('2027 매출 목표', '2027 revenue target')}</span></div>
+        <div class="metric"><span class="v" style="color:{TIDE}">{t('271억', '₩27.1B')}</span><span class="l">{t('2030 매출 목표', '2030 revenue target')}</span></div>
+        <div class="metric"><span class="v" style="color:{GREEN}">{t('730억', '₩73B')}</span><span class="l">{t('2033 매출 목표', '2033 revenue target')}</span></div>
       </div>
+      <div class="ask-row reveal"><a class="more-link" href="about.html#history">{t('연혁과 계획 보기', 'See history and plans')} →</a></div>
     </div>
   </section>
 
-  <section class="section tall bg-paper">
+  <section id="credentials" class="section tall bg-paper">
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">CREDENTIALS</p>
-        <h2 class="h2 t-ko">인증 · 수상</h2>
-        <h2 class="h2 t-en">Certifications &amp; awards</h2>
+        <h2 class="h2 t-ko">주요 인증 · 실적</h2>
+        <h2 class="h2 t-en">Certifications &amp; milestones</h2>
       </div>
-      <div class="chips reveal-stagger" style="gap:10px">
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">벤처기업 확인</span>
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">뿌리기업 확인</span>
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">ISO 9001</span>
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">연구전담부서</span>
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">전라남도지사 표창</span>
-        <span class="chip" style="background:rgba(20,96,110,.08);color:#14606E">중소벤처기업청장 상장</span>
-      </div>
-      <div class="report-row reveal" style="margin-top:32px">
-        <span class="btn-outline is-disabled" aria-disabled="true"><span class="t-ko">📄 회사소개서 (준비 중)</span><span class="t-en">📄 Company profile (soon)</span></span>
-        <span class="btn-outline is-disabled" aria-disabled="true"><span class="t-ko">📄 시공 실적 자료 (준비 중)</span><span class="t-en">📄 Project record (soon)</span></span>
+      <div class="chips chips-center reveal-stagger">
+{cred_chips}      </div>
+      <div class="report-row center reveal" style="margin-top:32px">
+        <span class="btn-outline is-disabled" aria-disabled="true">{t('📄 감사보고서 (준비 중)', '📄 Audit report (coming soon)')}</span>
+        <span class="btn-outline is-disabled" aria-disabled="true">{t('📄 IR 자료 (준비 중)', '📄 IR deck (coming soon)')}</span>
       </div>
     </div>
   </section>
 
-  <section class="section bg-card">
-    <div class="wrap reveal">
-      <div class="cta-band" style="background:linear-gradient(160deg,#041821,#0C3A47 60%,#1B6E7D 130%)">
-        <div>
-          <h2><span class="t-ko">사업·기술 문의</span><span class="t-en">Business inquiries</span></h2>
-          <p><span class="t-ko">수처리 설비·기술상담, 사업 제휴 문의를 환영합니다.</span><span class="t-en">We welcome water-system, technical and partnership inquiries.</span></p>
-        </div>
-        <a class="btn btn-primary" href=\"""" + ir_contact + """"><span class="t-ko">문의하기</span><span class="t-en">Contact</span> →</a>
-      </div>
-    </div>
-  </section>
 """
+    + cta_band("투자 · IR 문의", "Investor inquiries",
+               "투자 및 IR 관련 문의를 받습니다.", "We take investment and IR inquiries.",
+               IR_HREF, "IR 문의하기", "Contact IR", bg="bg-card")
 )
 write("ir.html", ir, active="ir.html")
 
 # ================================================================= NEWSROOM
 newsroom = (
     page_hero("NEWSROOM", "소식", "News",
-              "에이엠피의 보도자료·소식·채용 소식을 전합니다.",
-              "Press releases, updates and hiring news from AMP.",
+              "컬리버의 보도자료와 소식을 전합니다.",
+              "Press releases and updates from CULIVER.",
               [("newsroom.html", "뉴스룸", "Newsroom")])
     + """  <section class="section bg-paper">
     <div class="wrap">
@@ -1348,28 +1111,45 @@ newsroom = (
 write("newsroom.html", newsroom, active="newsroom.html")
 
 # ================================================================= CAREERS
+# No job posting is published: the company has not supplied one. The page
+# says so and routes hiring questions to the contact form.
 careers = (
-    page_hero("CAREERS", "함께 일할 사람을 찾습니다", "Join the team",
-              "바다와 농장, 실험실과 현장에서 일할 사람을 찾고 있습니다.",
-              "We're looking for people to work across the sea and the farm, the lab and the field.",
+    page_hero("CAREERS", "채용", "Careers",
+              "현재 진행 중인 채용 공고는 없습니다. 채용 문의는 문의 폼으로 받습니다.",
+              "There are no open postings right now. Hiring inquiries go through the inquiry form.",
               [("careers.html", "채용", "Careers")],
-              cta_html='<a class="careers-hero-cta" href="#roles"><span class="t-ko">채용 공고 보기</span><span class="t-en">View openings</span> ↓</a>')
-    + """  <section class="section bg-paper">
+              cta_html=f'<a class="careers-hero-cta" href="{CAREERS_HREF}"><span class="t-ko">채용 문의하기</span><span class="t-en">Ask about hiring</span> →</a>')
+    + f"""  <section id="roles" class="section bg-paper">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">OPEN ROLES</p>
+        <h2 class="h2 t-ko">채용 공고</h2>
+        <h2 class="h2 t-en">Open positions</h2>
+      </div>
+      <div class="notice-box reveal">
+        <h3>{t('현재 진행 중인 채용 공고가 없습니다', 'There are no open postings right now')}</h3>
+        <p>{t('채용 관련 문의는 문의 폼에서 유형을 ‘채용’으로 선택해 남겨 주세요.', 'For hiring questions, choose ‘Careers’ as the inquiry type on the inquiry form.')}</p>
+        <a class="btn btn-primary" href="{CAREERS_HREF}">{t('채용 문의하기', 'Ask about hiring')} →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tall bg-card">
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">TALENT</p>
         <h2 class="h2 t-ko">이런 분을 찾습니다</h2>
         <h2 class="h2 t-en">Who we look for</h2>
       </div>
-      <div class="values reveal">
-        <div class="value"><span class="value-no" style="color:#0E4E78">01</span><div class="value-body"><h3><span class="t-ko">현장을 아는 사람</span><span class="t-en">Grounded in the field</span></h3><p class="t-ko">데이터와 현장을 함께 읽고, 실제 생산의 문제를 해결하는 사람.</p><p class="t-en">Someone who reads both data and the field to solve real production problems.</p></div></div>
-        <div class="value"><span class="value-no" style="color:#166578">02</span><div class="value-body"><h3><span class="t-ko">순환을 설계하는 사람</span><span class="t-en">A systems thinker</span></h3><p class="t-ko">한 사업의 부산물을 다음 사업의 원료로 잇는 시야를 가진 사람.</p><p class="t-en">Someone who connects one business's byproduct to the next as raw material.</p></div></div>
-        <div class="value"><span class="value-no" style="color:#3E7C4F">03</span><div class="value-body"><h3><span class="t-ko">함께 자라는 사람</span><span class="t-en">A grower of others</span></h3><p class="t-ko">바다와 지역사회, 동료와 함께 성장하는 것을 즐기는 사람.</p><p class="t-en">Someone who enjoys growing together with communities and colleagues.</p></div></div>
+      <div class="values values-row reveal">
+        <div class="value"><span class="value-no" style="color:{BRAND}">01</span><div class="value-body"><h3>{t('현장을 아는 사람', 'Grounded in the field')}</h3><p class="t-ko">데이터와 현장을 함께 보고, 실제 생산에서 생기는 문제를 해결하는 사람.</p><p class="t-en">Someone who reads both the data and the farm, and solves problems that come up in real production.</p></div></div>
+        <div class="value"><span class="value-no" style="color:{TIDE_INK}">02</span><div class="value-body"><h3>{t('기록하는 사람', 'Someone who keeps records')}</h3><p class="t-ko">측정하고 기록한 값으로 판단하고, 그 과정을 동료와 나누는 사람.</p><p class="t-en">Someone who decides from measured, recorded values and shares that process with colleagues.</p></div></div>
+        <div class="value"><span class="value-no" style="color:{GREEN}">03</span><div class="value-body"><h3>{t('함께 자라는 사람', 'Someone who grows with others')}</h3><p class="t-ko">동료와 양식 현장과 함께 성장하는 것을 즐기는 사람.</p><p class="t-en">Someone who enjoys growing together with colleagues and the farms.</p></div></div>
       </div>
     </div>
   </section>
 
-  <section class="section tall bg-card">
+  <section class="section tall bg-paper">
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">HOW WE HIRE</p>
@@ -1377,54 +1157,10 @@ careers = (
         <h2 class="h2 t-en">Hiring process</h2>
       </div>
       <div class="steps reveal">
-        <div class="step"><div class="n">1</div><h3><span class="t-ko">서류 전형</span><span class="t-en">Application</span></h3><p><span class="t-ko">이력서와 자기소개서로 지원해 주세요.</span><span class="t-en">Apply with your resume and cover letter.</span></p></div>
-        <div class="step"><div class="n">2</div><h3><span class="t-ko">실무 면접</span><span class="t-en">Team interview</span></h3><p><span class="t-ko">함께 일할 팀과 직무 역량을 확인합니다.</span><span class="t-en">Meet the team you'll work with.</span></p></div>
-        <div class="step"><div class="n">3</div><h3><span class="t-ko">최종 면접</span><span class="t-en">Final interview</span></h3><p><span class="t-ko">가치관과 성장 방향을 함께 이야기합니다.</span><span class="t-en">We talk values and growth together.</span></p></div>
-        <div class="step"><div class="n">4</div><h3><span class="t-ko">입사</span><span class="t-en">Onboarding</span></h3><p><span class="t-ko">온보딩과 함께 에이엠피의 일원이 됩니다.</span><span class="t-en">Join AMP with a full onboarding.</span></p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="roles" class="section tall bg-paper">
-    <div class="wrap">
-      <div class="section-head-row reveal">
-        <div>
-          <p class="eyebrow">OPEN ROLES</p>
-          <h2 class="h2 t-ko">채용 공고</h2>
-          <h2 class="h2 t-en">Open positions</h2>
-        </div>
-      </div>
-      <div class="roles reveal-stagger">
-"""
-    + roles_list()
-    + """      </div>
-    </div>
-  </section>
-
-  <section class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow">BENEFITS</p>
-        <h2 class="h2 t-ko">복리후생</h2>
-        <h2 class="h2 t-en">Benefits</h2>
-      </div>
-      <div class="benefits reveal">
-        <div class="benefit"><div class="ic">🌱</div><h3><span class="t-ko">성장 지원</span><span class="t-en">Growth support</span></h3><p><span class="t-ko">교육·자격·컨퍼런스 비용을 지원합니다.</span><span class="t-en">Learning, certifications, and conferences covered.</span></p></div>
-        <div class="benefit"><div class="ic">🏖️</div><h3><span class="t-ko">유연한 휴식</span><span class="t-en">Flexible time off</span></h3><p><span class="t-ko">자유로운 연차와 리프레시 휴가.</span><span class="t-en">Generous PTO and refresh leave.</span></p></div>
-        <div class="benefit"><div class="ic">🍤</div><h3><span class="t-ko">제품 지원</span><span class="t-en">Product perks</span></h3><p><span class="t-ko">그룹 제품과 신선 먹거리를 임직원가로.</span><span class="t-en">Group products and fresh food at staff prices.</span></p></div>
-        <div class="benefit"><div class="ic">🏥</div><h3><span class="t-ko">건강 관리</span><span class="t-en">Health care</span></h3><p><span class="t-ko">건강검진과 단체 보험을 지원합니다.</span><span class="t-en">Health checkups and group insurance.</span></p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section bg-paper">
-    <div class="wrap reveal">
-      <div class="cta-band">
-        <div>
-          <h2><span class="t-ko">지금 지원하세요</span><span class="t-en">Apply now</span></h2>
-          <p><span class="t-ko">관심 있는 포지션이 있다면 언제든 문의해 주세요.</span><span class="t-en">Interested in a role? Reach out any time.</span></p>
-        </div>
-        <a class="btn btn-primary" href="contact.html"><span class="t-ko">지원 · 문의</span><span class="t-en">Apply / Contact</span> →</a>
+        <div class="step"><div class="n">1</div><h3>{t('서류 전형', 'Application')}</h3><p>{t('이력서와 자기소개서로 지원합니다.', 'Apply with a resume and cover letter.')}</p></div>
+        <div class="step"><div class="n">2</div><h3>{t('실무 면접', 'Team interview')}</h3><p>{t('함께 일할 팀과 직무 역량을 확인합니다.', 'Meet the team you would work with and go over the skills the role needs.')}</p></div>
+        <div class="step"><div class="n">3</div><h3>{t('최종 면접', 'Final interview')}</h3><p>{t('가치관과 성장 방향을 함께 이야기합니다.', 'We talk about values and the direction you want to grow in.')}</p></div>
+        <div class="step"><div class="n">4</div><h3>{t('입사', 'Joining')}</h3><p>{t('온보딩과 함께 컬리버의 일원이 됩니다.', 'You join CULIVER, starting with onboarding.')}</p></div>
       </div>
     </div>
   </section>
@@ -1434,9 +1170,9 @@ write("careers.html", careers, active="careers.html")
 
 # ================================================================= CONTACT
 contact = (
-    page_hero("CONTACT", "에이엠피에 문의하기", "Contact AMP",
-              "수처리 설비·기술상담, 사업 제휴, 제품·구매, 채용 등 무엇이든 문의해 주세요.",
-              "Water-treatment systems, technical consulting, partnerships, products, hiring — reach out about anything.",
+    page_hero("CONTACT", "컬리버에 문의하기", "Contact CULIVER",
+              "도입 상담, 사업 제휴, 투자·IR, 제품·구매, 채용 문의를 받습니다.",
+              "Adoption, partnerships, investment and IR, products and purchasing, and hiring inquiries.",
               [("contact.html", "문의", "Contact")])
     + """  <section class="section contact">
     <div class="wrap contact-grid">
@@ -1449,145 +1185,16 @@ contact = (
   <section class="section tall bg-paper">
     <div class="wrap">
       <div class="section-intro reveal">
-        <p class="eyebrow">DIRECTIONS</p>
+        <p class="eyebrow">LOCATION</p>
         <h2 class="h2 t-ko">오시는 길</h2>
-        <h2 class="h2 t-en">How to find us</h2>
+        <h2 class="h2 t-en">Where we are</h2>
       </div>
-      <div class="map reveal"><span class="t-ko">지도 영역 — 실제 주소·지도(Kakao/Google Map)로 교체하세요</span><span class="t-en">Map area — replace with your real address &amp; embedded map</span></div>
+      <div class="map reveal"><span class="t-ko">전남 순천시 · 상세 주소와 지도는 준비 중입니다. 방문 전에 문의 폼으로 연락해 주세요.</span><span class="t-en">Suncheon, Jeonnam · Full address and map coming soon. Please contact us through the form before visiting.</span></div>
     </div>
   </section>
 """
 )
 write("contact.html", contact, active="contact.html")
-
-# ================================================================= AFFILIATE DETAIL PAGES
-for c in BIZ:
-    feats = "".join(
-        f"""        <div class="feature">
-          <span class="k">{i+1:02d}</span>
-          <h3><span class="t-ko">{fko}</span><span class="t-en">{fen}</span></h3>
-          <p><span class="t-ko">{dko}</span><span class="t-en">{den}</span></p>
-        </div>
-""" for i, (fko, fen, dko, den) in enumerate(c["features"]))
-    prods = "".join(
-        f"""        <div class="product">
-          <div class="product-top">
-            <span class="product-cat" style="color:{c['ink']}"><span class="t-ko">{p['tko']}</span><span class="t-en">{p['ten']}</span></span>
-            <span class="product-status"><span class="t-ko">{p['status']}</span><span class="t-en">{p['statusen']}</span></span>
-          </div>
-          <h3><span class="t-ko">{p['nko']}</span><span class="t-en">{p['nen']}</span></h3>
-          <p><span class="t-ko">{p['dko']}</span><span class="t-en">{p['den']}</span></p>
-        </div>
-""" for p in c["products"])
-    mets = "".join(
-        f"""        <div class="metric"><span class="v" style="color:{c['ink']}">{metric_value(v)}</span><span class="l"><span class="t-ko">{lko}</span><span class="t-en">{len_}</span></span></div>
-""" for (v, lko, len_) in c["metrics"])
-
-    news_idx, careers_slug = AFFILIATE_LINKS[c["file"]]
-    related_news = NEWS[news_idx - 1]
-    related_role = next(r for r in ROLES if r["slug"] == careers_slug)
-    related = f"""  <section class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow" style="color:{c['ink']}">RELATED</p>
-        <h2 class="h2 t-ko">함께 보면 좋은 콘텐츠</h2>
-        <h2 class="h2 t-en">Related content</h2>
-      </div>
-      <div class="related-grid reveal-stagger">
-        <a class="related-card" href="news.html?id=news-{news_idx}">
-          <span class="ic">📰</span>
-          <span class="body"><span class="kicker"><span class="t-ko">최근 소식</span><span class="t-en">LATEST NEWS</span></span><span class="title">{related_news['title']}</span></span>
-        </a>
-        <a class="related-card" href="careers-{careers_slug}.html">
-          <span class="ic">💼</span>
-          <span class="body"><span class="kicker"><span class="t-ko">채용 중</span><span class="t-en">OPEN ROLE</span></span><span class="title"><span class="t-ko">{related_role['role_ko']}</span><span class="t-en">{related_role['role_en']}</span></span></span>
-        </a>
-      </div>
-    </div>
-  </section>
-"""
-
-    if c.get("coming_soon"):
-        mid = f"""  <section class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow" style="color:{c['ink']}">COMING SOON</p>
-        <h2 class="h2 t-ko">상세 소개 준비 중</h2>
-        <h2 class="h2 t-en">Details in preparation</h2>
-        <p class="lead"><span class="t-ko">{c['nko']}의 사업·제품 상세는 준비 중입니다. 확정되는 대로 순차적으로 공개할 예정입니다.</span><span class="t-en">Detailed business and product information for {c['nen']} is in preparation and will be published as it is confirmed.</span></p>
-      </div>
-    </div>
-  </section>
-"""
-    else:
-        mid = f"""  <section class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow" style="color:{c['ink']}">TECHNOLOGY</p>
-        <h2 class="h2 t-ko">핵심 기술</h2>
-        <h2 class="h2 t-en">Core technology</h2>
-      </div>
-      <div class="feature-grid reveal-stagger">
-{feats}      </div>
-    </div>
-  </section>
-
-  <section class="section tall bg-paper">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow" style="color:{c['ink']}">PRODUCTS</p>
-        <h2 class="h2 t-ko">제품 · 서비스</h2>
-        <h2 class="h2 t-en">Products &amp; services</h2>
-      </div>
-      <div class="product-grid reveal-stagger">
-{prods}      </div>
-    </div>
-  </section>
-
-  <section class="section tall bg-card">
-    <div class="wrap">
-      <div class="section-intro reveal">
-        <p class="eyebrow" style="color:{c['ink']}">BY THE NUMBERS</p>
-        <h2 class="h2 t-ko">주요 지표</h2>
-        <h2 class="h2 t-en">Key figures</h2>
-      </div>
-      <div class="metrics bento-metrics reveal-stagger">
-{mets}      </div>
-    </div>
-  </section>
-"""
-
-    body = (
-        page_hero(c["ten"], c["nko"], c["nen"], c["dko"], c["den"],
-                  [("business.html", "사업영역", "Business"), (None, c["nko"], c["nen"])],
-                  bg=c["deep"])
-        + f"""  <section class="section bg-paper">
-    <div class="wrap">
-      <div class="section-intro reveal" style="text-align:left;max-width:820px;margin-left:0">
-        <p class="eyebrow" style="color:{c['ink']}">{c['tko']} · {c['ten']}</p>
-        <h2 class="h2 t-ko">{c['nko']} 소개</h2>
-        <h2 class="h2 t-en">About {c['nen']}</h2>
-        <p class="lead"><span class="t-ko">{c['leadko']}</span><span class="t-en">{c['leaden']}</span></p>
-      </div>
-    </div>
-  </section>
-"""
-        + mid
-        + related
-        + f"""  <section class="section bg-paper">
-    <div class="wrap reveal">
-      <div class="cta-band" style="background:{c['deep']}">
-        <div>
-          <h2><span class="t-ko">{c['nko']}에 대해 더 알고 싶으신가요?</span><span class="t-en">Want to know more about {c['nen']}?</span></h2>
-          <p><span class="t-ko">사업 제휴·제품·구매 문의를 환영합니다.</span><span class="t-en">We welcome partnership, product, and purchase inquiries.</span></p>
-        </div>
-        <a class="btn btn-primary" href="contact.html"><span class="t-ko">문의하기</span><span class="t-en">Contact</span> →</a>
-      </div>
-    </div>
-  </section>
-"""
-    )
-    write(c["file"], body, active="business.html")
 
 # ================================================================= NEWS ARTICLE (dynamic)
 # One template, not one file per article: content is admin-managed (see
@@ -1633,58 +1240,5 @@ for i, n in enumerate(NEWS):
     with open(os.path.join(ROOT, f"{stub_id}.html"), "w", encoding="utf-8") as f:
         f.write(stub_html)
     print("wrote", f"{stub_id}.html", f"({len(stub_html)} bytes, redirect stub)")
-
-# ================================================================= ROLE DETAIL PAGES
-for r in ROLES:
-    duties = "".join(f'            <li><span class="t-ko">{ko}</span><span class="t-en">{en}</span></li>\n' for ko, en in r["duties"])
-    quals = "".join(f'            <li><span class="t-ko">{ko}</span><span class="t-en">{en}</span></li>\n' for ko, en in r["quals"])
-    plus = "".join(f'            <li><span class="t-ko">{ko}</span><span class="t-en">{en}</span></li>\n' for ko, en in r["plus"])
-    # pass both languages; the static site can't know the visitor's current
-    # language at build time, so main.js's prefillFromQuery() picks whichever
-    # matches the persisted data-lang when contact.html actually loads.
-    apply_href = "contact.html?" + urllib.parse.urlencode({
-        "type": "채용",
-        "role_ko": f"{r['team_ko']} {r['role_ko']}",
-        "role_en": f"{r['team_en']} {r['role_en']}",
-    })
-
-    body = (
-        page_hero("CAREERS", r["role_ko"], r["role_en"],
-                  f"{r['team_ko']} · {r['loc_ko']} · {r['type_ko']}", f"{r['team_en']} · {r['loc_en']} · {r['type_en']}",
-                  [("careers.html", "채용", "Careers"), (None, r["role_ko"], r["role_en"])])
-        + f"""  <section class="section bg-paper">
-    <div class="wrap">
-      <div class="job-grid">
-        <div class="reveal">
-          <div class="job-block">
-            <h2><span class="t-ko">담당 업무</span><span class="t-en">Responsibilities</span></h2>
-            <ul class="ticks">
-{duties}            </ul>
-          </div>
-          <div class="job-block">
-            <h2><span class="t-ko">자격 요건</span><span class="t-en">Requirements</span></h2>
-            <ul class="ticks">
-{quals}            </ul>
-          </div>
-          <div class="job-block">
-            <h2><span class="t-ko">우대 사항</span><span class="t-en">Nice to have</span></h2>
-            <ul class="ticks">
-{plus}            </ul>
-          </div>
-          <p class="note" style="font-size:13px;color:var(--text-3)"><span class="t-ko">※ 본 공고는 예시입니다. 실제 채용 내용으로 교체하세요.</span><span class="t-en">※ Example posting — replace with a real job description.</span></p>
-        </div>
-        <aside class="job-aside reveal">
-          <div class="meta"><span class="k">TEAM</span><a class="v" href="{r['biz']}" style="color:{r['color']}"><span class="t-ko">{r['team_ko']}</span><span class="t-en">{r['team_en']}</span></a></div>
-          <div class="meta"><span class="k">LOCATION</span><span class="v"><span class="t-ko">{r['loc_ko']}</span><span class="t-en">{r['loc_en']}</span></span></div>
-          <div class="meta"><span class="k">TYPE</span><span class="v"><span class="t-ko">{r['type_ko']}</span><span class="t-en">{r['type_en']}</span></span></div>
-          <a class="btn btn-primary" href="{apply_href}"><span class="t-ko">지원 · 문의</span><span class="t-en">Apply</span> →</a>
-          <a class="more-link" href="careers.html" style="margin-top:0"><span class="t-ko">← 전체 공고</span><span class="t-en">← All roles</span></a>
-        </aside>
-      </div>
-    </div>
-  </section>
-"""
-    )
-    write(f"careers-{r['slug']}.html", body, active="careers.html")
 
 print("done.")

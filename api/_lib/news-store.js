@@ -8,31 +8,32 @@ var kv = require('./kv');
 
 var KEY = 'news:list';
 
-// Admin picks a THEME instead of hand-authoring hex/gradient CSS — this
-// mirrors tools/build_pages.py's BIZ palette so admin-authored articles
-// look consistent with the affiliate pages linked from `biz`.
+// Admin picks a THEME instead of hand-authoring hex/gradient CSS, so
+// admin-authored articles match the palette in tools/build_pages.py.
+// `biz` is the page the "about" card under an article links to
+// (assets/js/main.js BIZ_INFO); null falls back to the careers card.
+//   culiver — company / product / technology news (brand blue)
+//   group   — neutral notice theme (hiring, general notices). The key is
+//             kept as `group` only so already-stored articles keep working.
+// Articles stored before the site became 컬리버-only may carry a theme
+// key that no longer exists; withPublicFields() renders those with the
+// neutral theme instead of failing, and validateInput() no longer accepts
+// the old keys for new or edited articles.
+var DEFAULT_THEME = 'group';
 var THEMES = {
   culiver: { color: '#0E4E78', chipbg: 'rgba(14,78,120,.08)',
     overlay: 'linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))',
     cover: 'linear-gradient(150deg,rgba(14,78,120,.5),rgba(10,44,70,.7))',
-    biz: 'culiver-aqua.html', labelKo: '컬리버', labelEn: 'CULIVER' },
-  amp: { color: '#14606E', chipbg: 'rgba(27,110,125,.1)',
-    overlay: 'linear-gradient(150deg,rgba(27,110,125,.3),rgba(12,58,71,.55))',
-    cover: 'linear-gradient(150deg,rgba(27,110,125,.5),rgba(12,58,71,.7))',
-    biz: 'amp.html', labelKo: '에이엠피', labelEn: 'AMP' },
-  cobaltive: { color: '#6E5D38', chipbg: 'rgba(142,122,92,.12)',
-    overlay: 'linear-gradient(150deg,rgba(142,122,92,.3),rgba(94,79,58,.55))',
-    cover: 'linear-gradient(150deg,rgba(142,122,92,.5),rgba(94,79,58,.7))',
-    biz: 'cobaltive.html', labelKo: '코발티브', labelEn: 'COBALTIVE' },
-  susinje: { color: '#3E7C4F', chipbg: 'rgba(62,124,79,.1)',
-    overlay: 'linear-gradient(150deg,rgba(62,124,79,.3),rgba(36,82,50,.55))',
-    cover: 'linear-gradient(150deg,rgba(62,124,79,.5),rgba(36,82,50,.7))',
-    biz: 'susinje-farm.html', labelKo: '수신제팜', labelEn: 'SUSINJE FARM' },
+    biz: 'business.html', labelKo: '컬리버', labelEn: 'CULIVER' },
   group: { color: '#0B2438', chipbg: 'rgba(11,36,56,.08)',
     overlay: 'linear-gradient(150deg,rgba(11,36,56,.34),rgba(8,24,38,.6))',
     cover: 'linear-gradient(150deg,rgba(11,36,56,.55),rgba(8,24,38,.75))',
-    biz: null, labelKo: '컬리버 그룹', labelEn: 'CULIVER Group' }
+    biz: null, labelKo: '공지', labelEn: 'Notice' }
 };
+
+function hasTheme(key) {
+  return typeof key === 'string' && Object.prototype.hasOwnProperty.call(THEMES, key);
+}
 
 var TAGS = {
   press: { ko: '보도자료', en: 'Press' },
@@ -51,70 +52,51 @@ function langKey(prefix, lang) {
   return prefix + lang.charAt(0).toUpperCase() + lang.slice(1);
 }
 
-// the 6 articles tools/build_pages.py originally baked in statically —
-// seeded into KV on first read so the admin panel starts non-empty and
-// can edit/delete them like any other article.
+// Seed articles — the two 컬리버 news items that exist in the company's
+// own material, with their source wording. Keep ids, titles, tags, dates
+// and photos in step with the NEWS list in tools/build_pages.py (which
+// renders the static first-paint cards). No photo: the company has not
+// supplied any, so the cards/articles use the photo-less design.
 var SEED = [
-  { id: 'news-1', theme: 'culiver', tag: 'press', date: '2026-06-01',
-    titleKo: '컬리버, BFT 기반 흰다리새우 스마트 양식장 2호기 준공',
-    titleEn: 'CULIVER completes second BFT-based smart shrimp farm',
-    photo: 'news-1.jpg',
-    bodyKo: ['컬리버가 BFT(바이오플락) 기반 흰다리새우 스마트 양식장 2호기를 준공했습니다. 이번 2호기는 데이터 기반 사육 관제 시스템을 전면 적용해 연중 안정 생산 역량을 한층 강화했습니다.',
-      '육상 순환 양식 방식으로 항생제 없이 균일한 품질의 새우를 생산하며, 사육수는 계열사 에이엠피의 수처리 공정과 연계해 순환·재사용됩니다.',
-      '컬리버 그룹은 이번 증설을 계기로 스마트 양식 생산 규모를 지속 확대해 나갈 계획입니다.'],
-    bodyEn: ['CULIVER has completed its second BFT (biofloc technology) based smart shrimp farm. The new facility fully applies a data-driven husbandry control system, further strengthening year-round, stable production.',
-      'The land-based recirculating method produces uniform-quality shrimp without antibiotics, with rearing water linked to affiliate AMP’s water-treatment process for reuse.',
-      'CULIVER Group plans to keep expanding its smart-aquaculture production scale following this expansion.'] },
-  { id: 'news-2', theme: 'cobaltive', tag: 'updates', date: '2026-05-01',
-    titleKo: '코발티브, 굴패각 업사이클 소재 친환경 인증 획득',
-    titleEn: 'COBALTIVE earns eco-certification for upcycled oyster-shell materials',
-    photo: 'news-2.jpg',
-    bodyKo: ['코발티브가 굴 패각을 업사이클한 친환경 소재로 인증을 획득했습니다. 버려지던 패각을 자원으로 되살려 폐기물과 배출을 구조적으로 줄이는 성과를 인정받았습니다.',
-      '코발티브는 패각 정제·가공을 통해 탄산칼슘 기반 기능성 소재 ‘숨쉘’과 생활 제품 ‘셸픽’을 선보이고 있습니다.',
-      '앞으로도 자원순환 소재 라인업을 확대해 나갈 예정입니다.'],
-    bodyEn: ['COBALTIVE has earned certification for an eco-material upcycled from oyster shells. Turning discarded shells back into a resource was recognized for structurally cutting waste and emissions.',
-      'Through shell refining and processing, COBALTIVE offers the calcium-carbonate-based functional material ‘SUMSHELL’ and the everyday product line ‘SHELLPICK’.',
-      'The company plans to keep expanding its circular-materials lineup.'] },
-  { id: 'news-3', theme: 'susinje', tag: 'updates', date: '2026-04-01',
-    titleKo: '수신제팜, 데이터 기반 수경재배 채소 정기유통 시작',
-    titleEn: 'SUSINJE FARM launches subscription delivery for hydroponic vegetables',
-    photo: 'news-3.jpg',
-    bodyKo: ['수신제팜이 데이터 기반 수경재배로 기른 채소의 정기유통을 시작했습니다. 스마트팜 환경제어로 균일한 품질을 유지하며, 산지에서 식탁까지 신선하게 배송합니다.',
-      '순환수를 활용한 재배로 자원 효율을 높였으며, 가정과 기업 고객을 대상으로 정기배송 서비스를 운영합니다.'],
-    bodyEn: ['SUSINJE FARM has launched subscription delivery for vegetables grown with data-driven hydroponics. Smart-farm environmental control keeps quality uniform, delivered fresh from farm to table.',
-      'Growing with recirculated water improves resource efficiency, and the company runs recurring delivery for both household and business customers.'] },
-  { id: 'news-4', theme: 'amp', tag: 'press', date: '2026-03-01',
-    titleKo: '에이엠피, 산업용수 순환여과 플랜트 신규 수주',
-    titleEn: 'AMP wins new industrial water recirculation plant contract',
-    photo: 'news-4.jpg',
-    bodyKo: ['에이엠피가 산업용수 순환여과 플랜트를 신규 수주했습니다. 순환여과(RAS)와 미생물 제제 기술을 결합해 용수 재이용률을 높이는 맞춤형 설비를 공급합니다.',
-      '에이엠피는 양식 수처리에서 축적한 기술을 산업 현장으로 확장하며 수처리 사업 영역을 넓혀가고 있습니다.'],
-    bodyEn: ['AMP has won a new contract for an industrial water recirculation plant, combining RAS and microbial-agent technology to deliver custom systems that raise water-reuse rates.',
-      'AMP is expanding its water-treatment business into industrial sites, building on technology accumulated in aquaculture water treatment.'] },
-  { id: 'news-5', theme: 'group', tag: 'hiring', date: '2026-02-01',
-    titleKo: '컬리버 그룹 2026 상반기 신입·경력 공개채용 시작',
-    titleEn: 'CULIVER Group opens 2026 first-half hiring',
-    photo: 'news-5.jpg',
-    bodyKo: ['컬리버 그룹이 2026년 상반기 신입·경력 공개채용을 시작합니다. 양식 생산, 수처리 엔지니어링, 소재 R&D, 스마트팜 재배 등 계열사 전 직무에서 인재를 모집합니다.',
-      '자세한 직무 내용과 지원 방법은 채용 페이지에서 확인하실 수 있습니다.'],
-    bodyEn: ['CULIVER Group is opening its 2026 first-half hiring for both new graduates and experienced professionals, recruiting across every affiliate role — aquaculture production, water-treatment engineering, materials R&D, and smart-farm cultivation.',
-      'See the careers page for full role details and how to apply.'] },
-  { id: 'news-6', theme: 'susinje', tag: 'updates', date: '2026-01-01',
-    titleKo: '수신제팜 수경재배 채소, 대형 유통사 입점 확정',
-    titleEn: 'SUSINJE FARM’s hydroponic vegetables land major retail placement',
-    photo: 'news-6.jpg',
-    bodyKo: ['수신제팜의 수경재배 채소가 대형 유통사 입점을 확정했습니다. 데이터 기반 재배로 균일한 품질을 확보한 점이 좋은 평가를 받았습니다.',
-      '이번 입점을 통해 더 많은 소비자에게 신선한 채소를 선보일 수 있게 되었습니다.'],
-    bodyEn: ['SUSINJE FARM’s hydroponic vegetables have secured placement with a major retailer, recognized for the uniform quality achieved through data-driven growing.',
-      'The placement lets the company bring fresh vegetables to many more consumers.'] }
+  { id: 'news-1', theme: 'culiver', tag: 'press', date: '2025-05-01',
+    titleKo: '컬리버, 복합 유용미생물제제 출시',
+    titleEn: 'CULIVER launches its complex probiotic agent',
+    photo: null,
+    bodyKo: ['컬리버가 바실러스·락토바실러스 등 6종을 조합한 복합 유용미생물제제 ‘컬리버 1호’를 출시했습니다. 사육수 수질을 개선하고 유해균을 억제해 흰다리새우 양식의 안정성을 높입니다.',
+      '회사는 복합 유용미생물 조성물 및 배합에 대한 특허 출원을 진행 중이며, 유용미생물 투입과 질병 조기진단을 결합해 생존율을 크게 끌어올리고 있습니다.'],
+    bodyEn: ['CULIVER has launched ‘Culiver No.1’, a complex probiotic agent combining six strains including Bacillus and Lactobacillus. It improves rearing-water quality and suppresses harmful bacteria, making whiteleg shrimp farming more stable.',
+      'The company is filing patents on the probiotic composition and blend, and is raising survival sharply by combining probiotic dosing with early disease diagnosis.'] },
+  { id: 'news-2', theme: 'culiver', tag: 'updates', date: '2024-12-01',
+    titleKo: '컬리버, 기업부설연구소 설립·벤처기업 확인·TIPS 선정',
+    titleEn: 'CULIVER: R&D lab established, venture-firm certified, selected for TIPS',
+    photo: null,
+    bodyKo: ['컬리버가 기업부설연구소를 설립하고 벤처기업 확인, 전남 청년기업 인증, 정부 TIPS 프로그램 선정 등 기술 기반과 성장 동력을 확보했습니다.',
+      'Shrimp365 상표와 아쿠아포닉스 특허를 확보했으며, 데이터 기반 양식 관리 플랫폼 개발을 가속하고 있습니다.'],
+    bodyEn: ['CULIVER has established a corporate R&D lab and secured its technical base and growth drivers, including venture-firm certification, Jeonnam youth-enterprise certification, and selection for the government TIPS program.',
+      'It has also secured the Shrimp365 trademark and an aquaponics patent, and is speeding up development of its data-based farm-management platform.'] }
 ];
 
+// One-time seed migration. Earlier versions of this site seeded the store
+// with six articles (ids news-1 … news-6) about a company group that no
+// longer exists on the site; a store seeded back then would keep showing
+// them forever, because seeding used to happen only when the list was
+// empty. SEED_VERSION is stored next to the list; when the stored marker
+// is older than the current version, loadAll() drops every article whose
+// id is one of the legacy seed ids, inserts the current SEED, leaves all
+// other (admin-authored) articles untouched and in their order, and then
+// writes the marker. Bump SEED_VERSION only when SEED is replaced again.
+var SEED_VERSION = 2;
+var SEED_VERSION_KEY = 'news:seed-version';
+var LEGACY_SEED_IDS = ['news-1', 'news-2', 'news-3', 'news-4', 'news-5', 'news-6'];
+
 function withPublicFields(a) {
-  var theme = THEMES[a.theme] || THEMES.group;
+  // unknown / retired theme keys (old stored data) render as the neutral theme
+  var themeKey = hasTheme(a.theme) ? a.theme : DEFAULT_THEME;
+  var theme = THEMES[themeKey];
   var tag = TAGS[a.tag] || TAGS.updates;
   var out = {
     id: a.id,
-    theme: a.theme,
+    theme: themeKey,
     tag: a.tag,
     tagKo: tag.ko, tagEn: tag.en,
     date: a.date,
@@ -140,18 +122,34 @@ function seedRecord(s) {
   return Object.assign({ published: true, createdAt: now, updatedAt: now }, s);
 }
 
+function migrateSeed(list) {
+  var kept = list.filter(function (a) { return !a || LEGACY_SEED_IDS.indexOf(a.id) === -1; });
+  return SEED.map(seedRecord).concat(kept);
+}
+
 async function loadAll() {
   var raw = await kv.kvGet(KEY);
+  var list;
   if (raw == null) {
-    var seeded = SEED.map(seedRecord);
-    await kv.kvSet(KEY, JSON.stringify(seeded));
-    return seeded;
+    list = [];
+  } else {
+    try {
+      list = JSON.parse(raw);
+    } catch (e) {
+      return []; // unreadable store: show nothing, and do not overwrite it
+    }
+    if (!Array.isArray(list)) return [];
   }
-  try {
-    return JSON.parse(raw);
-  } catch (e) {
-    return [];
-  }
+  var marker = Number(await kv.kvGet(SEED_VERSION_KEY));
+  if (marker >= SEED_VERSION) return list;
+  // Not migrated yet (fresh store, or one seeded by an older version).
+  // The result depends only on the stored list, so two requests racing
+  // here write the same thing; the list is written before the marker so
+  // a failure in between simply repeats the migration next time.
+  var migrated = migrateSeed(list);
+  await kv.kvSet(KEY, JSON.stringify(migrated));
+  await kv.kvSet(SEED_VERSION_KEY, String(SEED_VERSION));
+  return migrated;
 }
 
 async function saveAll(list) {
@@ -162,7 +160,7 @@ function sortByDateDesc(list) {
   return list.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
 }
 
-function slugify(titleKo, existingIds) {
+function newId(existingIds) {
   var base = 'news-' + Date.now().toString(36);
   var id = base, n = 1;
   while (existingIds.indexOf(id) !== -1) { id = base + '-' + n; n++; }
@@ -208,7 +206,7 @@ function validateInput(body) {
     if (body[tk] != null && typeof body[tk] !== 'string') errors.push(tk + ' must be a string');
     if (body[bk] != null && !Array.isArray(body[bk])) errors.push(bk + ' must be an array');
   });
-  if (!THEMES[body.theme]) errors.push('theme must be one of ' + Object.keys(THEMES).join(', '));
+  if (!hasTheme(body.theme)) errors.push('theme must be one of ' + Object.keys(THEMES).join(', '));
   if (!TAGS[body.tag]) errors.push('tag must be one of ' + Object.keys(TAGS).join(', '));
   if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) errors.push('date must be YYYY-MM-DD');
   return errors;
@@ -246,7 +244,7 @@ async function create(body) {
   var all = await loadAll();
   var now = Date.now();
   var record = Object.assign(
-    { id: slugify(body.titleKo, all.map(function (a) { return a.id; })), createdAt: now, updatedAt: now },
+    { id: newId(all.map(function (a) { return a.id; })), createdAt: now, updatedAt: now },
     sanitizeRecord(body)
   );
   all.push(record);

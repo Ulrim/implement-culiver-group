@@ -1,9 +1,9 @@
 /* ============================================================
-   CULIVER GROUP — interactions (progressive enhancement)
+   컬리버 CULIVER — interactions (progressive enhancement)
    All content lives in the generated HTML; this script only wires
    up behavior: language toggle (persisted), mobile menu + desktop
    dropdown, scroll progress / back-to-top, number counters, scroll
-   reveal, the interactive loop diagram, history timeline, news
+   reveal, history timeline, news
    filter, and the contact form (incl. query-param prefill).
    ============================================================ */
 (function () {
@@ -77,12 +77,19 @@
         document.body.style.overflow = open ? 'hidden' : '';
       });
       $all('a[href^="#"], a[href$=".html"]', menu).forEach(function (a) { a.addEventListener('click', close); });
+      // Escape closes the open menu and hands focus back to the button that opened it
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && menu.classList.contains('open')) {
+          close();
+          ham.focus();
+        }
+      });
       window.matchMedia('(max-width: 900px)').addEventListener('change', function (e) {
         if (!e.matches) close();
       });
     }
 
-    // desktop dropdowns (그룹소개 / 사업영역): panel visibility is CSS-driven
+    // desktop dropdowns (회사소개 / 솔루션): panel visibility is CSS-driven
     // (:hover/:focus-within on .nav-item-drop); this only keeps each toggle's
     // aria-expanded state in sync, since a mismatched ARIA state is worse
     // than none for screen-reader users. Runs per dropdown so any number work.
@@ -176,51 +183,11 @@
     co.observe(counters[0]);
   }
 
-  /* ---------------------------------------------- CYCLE (interactive)
-     Base/inactive appearance (background: var(--card), color: var(--ink),
-     box-shadow) is already supplied by the .node CSS rule, and the
-     active look (color: var(--paper), scale) by .node.active — so this
-     only needs to set the per-node DYNAMIC accent color inline, and
-     clear it (empty string) when inactive so the CSS default re-applies.
-     No hex literals duplicated here. */
-  function setupCycle() {
-    var nodes = $all('#ring .node');
-    if (!nodes.length) return;
-    var ringRole = $('#ringRole'), ringKo = $('#ringKo'), ringEn = $('#ringEn');
-    var badge = $('#cycleBadge'), title = $('#cycleTitle'), dKo = $('#cycleDescKo'), dEn = $('#cycleDescEn');
-    var dots = $all('#cycleDots span');
-
-    function select(idx) {
-      nodes.forEach(function (n, k) {
-        var on = k === idx, color = n.getAttribute('data-color');
-        n.classList.toggle('active', on);
-        n.style.background = on ? color : '';
-        n.style.boxShadow = on ? '0 16px 34px -12px ' + color : '';
-      });
-      var d = nodes[idx], c = d.getAttribute('data-color');
-      if (ringRole) { ringRole.textContent = d.getAttribute('data-role'); ringRole.style.color = c; }
-      if (ringKo) ringKo.textContent = d.getAttribute('data-name-ko');
-      if (ringEn) ringEn.textContent = d.getAttribute('data-name-en');
-      if (badge) { badge.textContent = d.getAttribute('data-no'); badge.style.background = c; }
-      if (title) title.innerHTML = '<span class="t-ko">' + d.getAttribute('data-name-ko') + '</span><span class="t-en">' + d.getAttribute('data-name-en') + '</span> · <span style="color:' + c + '">' + d.getAttribute('data-role') + '</span>';
-      if (dKo) dKo.textContent = d.getAttribute('data-dko');
-      if (dEn) dEn.textContent = d.getAttribute('data-den');
-      dots.forEach(function (dot, k) {
-        var on = k === idx;
-        dot.classList.toggle('active', on);
-        dot.style.background = on ? nodes[k].getAttribute('data-color') : '';
-      });
-    }
-    nodes.forEach(function (n, i) {
-      n.addEventListener('click', function () { select(i); });
-      n.addEventListener('mouseenter', function () { select(i); });
-    });
-  }
-
   /* ---------------------------------------------- HISTORY (interactive)
-     Same pattern as setupCycle(): base/active TEXT color comes from the
-     .hist-year / .hist-year.active CSS rules; only the per-year dynamic
-     background/border accent is set inline, cleared on deselect. */
+     Base/active TEXT color comes from the .hist-year / .hist-year.active
+     CSS rules; only the per-year dynamic background/border accent is set
+     inline, and cleared (empty string) on deselect so the CSS default
+     re-applies. */
   function setupHistory() {
     var btns = $all('#histYears .hist-year');
     if (!btns.length) return;
@@ -251,11 +218,10 @@
     });
   }
 
+  // "about" card under an article, keyed by the theme's `biz` link (see
+  // api/_lib/news-store.js THEMES). Anything else falls back to careers.
   var BIZ_INFO = {
-    'culiver-aqua.html': { no: '01', nko: '컬리버', nen: 'CULIVER', tko: '스마트 양식', ten: 'SMART AQUACULTURE', ink: '#0E4E78' },
-    'amp.html': { no: '02', nko: '에이엠피', nen: 'AMP', tko: '수처리 솔루션', ten: 'WATER TREATMENT', ink: '#166578' },
-    'cobaltive.html': { no: '03', nko: '코발티브', nen: 'COBALTIVE', tko: '자원순환 소재', ten: 'UPCYCLED MATERIALS', ink: '#6E5D38' },
-    'susinje-farm.html': { no: '04', nko: '수신제팜', nen: 'SUSINJE FARM', tko: '스마트팜 · 유통', ten: 'SMART FARM · DISTRIBUTION', ink: '#3E7C4F' }
+    'business.html': { no: '→', nko: '컬리버 솔루션', nen: 'CULIVER solution', tko: '흰다리새우 육상 양식 통합 솔루션', ten: 'Integrated land-based shrimp farming', ink: '#0E4E78' }
   };
 
   function newsDateLabel(iso) {
@@ -295,9 +261,18 @@
   // theme enum (see api/_lib/news-store.js THEMES) — never free text —
   // so they're safe to place directly into a style attribute. `photo` is
   // NOT placed here — see applyCardPhotos().
+  // photo-less design: tag + date on the theme colour (same markup as
+  // tools/build_pages.py news_cards())
+  function noPhotoPanelHtml(n) {
+    return '<span class="np-tag"><span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
+      '<span class="np-date">' + escHtml(newsDateLabel(n.date)) + '</span>';
+  }
+
   function newsCardHtml(n, index) {
     return '<a href="news.html?id=' + encodeURIComponent(n.id) + '" class="news-card" data-tag="' + escHtml(n.tagKo) + '" data-card-index="' + index + '">' +
-      '<div class="news-photo" role="img" aria-label="' + escHtml(n.titleKo) + ' 관련 이미지"></div>' +
+      (n.photo
+        ? '<div class="news-photo" role="img" aria-label="' + escHtml(n.titleKo) + ' 관련 이미지"></div>'
+        : '<div class="news-photo no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
       '<div class="news-body">' +
       '<div class="news-meta"><span class="news-tag" style="color:' + n.color + ';background:' + n.chipbg + '">' +
       '<span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
@@ -310,7 +285,9 @@
   function applyCardPhotos(container, items) {
     items.forEach(function (n, i) {
       var el = container.querySelector('.news-card[data-card-index="' + i + '"] .news-photo');
-      if (el) el.style.backgroundImage = photoBackgroundValue(n.overlay, n.photo);
+      if (!el) return;
+      el.style.backgroundImage = photoBackgroundValue(n.overlay, n.photo);
+      if (!n.photo) el.style.backgroundColor = n.color;
     });
   }
 
@@ -368,6 +345,15 @@
   }
 
   function renderArticleError(root) {
+    // the template ships with a "불러오는 중…" breadcrumb/title placeholder;
+    // replace it so a missing or unknown id does not look like it is still loading
+    var crumb = $('.page-hero .breadcrumb [aria-current="page"]');
+    if (crumb) {
+      var ko = crumb.querySelector('.t-ko'), en = crumb.querySelector('.t-en');
+      if (ko) ko.textContent = '기사를 찾을 수 없습니다';
+      if (en) en.textContent = 'Article not found';
+    }
+    document.title = (document.body.getAttribute('data-lang') === 'en' ? 'Article not found' : '기사를 찾을 수 없습니다') + ' — 컬리버 CULIVER';
     root.innerHTML = '<div class="article">' +
       '<p><span class="t-ko">기사를 찾을 수 없습니다.</span><span class="t-en">Article not found.</span></p>' +
       '<p><a class="btn btn-primary" href="newsroom.html"><span class="t-ko">뉴스룸으로</span><span class="t-en">Back to Newsroom</span></a></p>' +
@@ -401,10 +387,15 @@
     if (titleEl) titleEl.textContent = title;
     if (bodyEl) bodyEl.innerHTML = paras.map(function (p) { return '<p>' + escHtml(p) + '</p>'; }).join('');
     if (coverEl) {
-      coverEl.setAttribute('aria-label', title + ' 관련 이미지');
+      if (n.photo) {
+        coverEl.setAttribute('role', 'img');
+        coverEl.setAttribute('aria-label', title + ' 관련 이미지');
+      } else {
+        coverEl.style.backgroundColor = n.color;
+      }
       coverEl.style.backgroundImage = photoBackgroundValue(n.cover, n.photo);
     }
-    document.title = title + ' — 컬리버 그룹 뉴스룸';
+    document.title = title + ' — 컬리버 CULIVER';
     // both breadcrumb slots get the SAME (currently selected) title, not
     // separate ko/en text — the article language picker can pick any of 6
     // languages, not just the 2 the sitewide chrome toggle knows about, so
@@ -434,7 +425,7 @@
     return '<a class="about-card" href="careers.html">' +
       '<span class="badge" style="background:#0B2438">👥</span>' +
       '<span class="body"><h4><span class="t-ko">채용 공고 보기</span><span class="t-en">View open positions</span></h4>' +
-      '<p><span class="t-ko">컬리버 그룹 채용</span><span class="t-en">CULIVER Group careers</span></p></span></a>';
+      '<p><span class="t-ko">컬리버 채용</span><span class="t-en">CULIVER careers</span></p></span></a>';
   }
 
   function renderArticle(root, n, prevId, nextId) {
@@ -458,7 +449,9 @@
       '<span class="art-date">' + escHtml(newsDateLabel(n.date)) + '</span></div>' +
       (langButtons ? '<div class="art-langs" id="artLangs" role="group" aria-label="기사 언어 선택">' + langButtons + '</div>' : '') +
       '<h1 id="artTitle"></h1>' +
-      '<div class="art-cover" role="img"></div>' +
+      (n.photo
+        ? '<div class="art-cover"></div>'
+        : '<div class="art-cover no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
       '<div id="artBody"></div>' +
       aboutCardHtml(n.biz) +
       '</article>' +
@@ -498,6 +491,16 @@
       var label = lang === 'en' ? 'Role: ' : '지원 직무: ';
       form.message.value = '[' + label + role + ']\n\n';
     }
+  }
+
+  // The API answers in Korean. In English the page shows its own message
+  // for the known failure cases instead of the Korean `error` text.
+  function sendFailureMessage(res, lang) {
+    var status = res && res.status;
+    if (lang !== 'en') return (res && res.error) || '전송에 실패했습니다. 다시 시도해 주세요.';
+    if (status === 400) return 'Please enter your name, a valid email address and a message.';
+    if (status >= 500) return 'We could not send your message because of a server problem. Please try again later.';
+    return 'Failed to send. Please try again.';
   }
 
   function setupForm() {
@@ -548,15 +551,17 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       }).then(function (r) {
-        return r.json().catch(function () { return { ok: r.ok }; });
+        return r.json().catch(function () { return { ok: r.ok }; }).then(function (body) {
+          body = body || {};
+          body.status = r.status;
+          return body;
+        });
       }).then(function (res) {
         if (res && res.ok) {
           if (wrap) wrap.classList.add('sent');
           if (sent) sent.classList.add('show');
         } else {
-          setError((res && res.error) || (lang === 'en'
-            ? 'Failed to send. Please try again.'
-            : '전송에 실패했습니다. 다시 시도해 주세요.'));
+          setError(sendFailureMessage(res, lang));
         }
       }).catch(function () {
         setError(lang === 'en'
@@ -583,7 +588,6 @@
     setupScroll();
     setupReveal();
     setupCounters();
-    setupCycle();
     setupHistory();
     setupNews();
     setupArticle();
