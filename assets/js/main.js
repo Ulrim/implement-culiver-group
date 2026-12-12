@@ -1,9 +1,9 @@
 /* ============================================================
-   CULIVER GROUP — interactions (progressive enhancement)
+   컬리버 CULIVER — interactions (progressive enhancement)
    All content lives in the generated HTML; this script only wires
    up behavior: language toggle (persisted), mobile menu + desktop
    dropdown, scroll progress / back-to-top, number counters, scroll
-   reveal, the interactive loop diagram, history timeline, news
+   reveal, history timeline, news
    filter, and the contact form (incl. query-param prefill).
    ============================================================ */
 (function () {
@@ -82,7 +82,7 @@
       });
     }
 
-    // desktop dropdowns (그룹소개 / 사업영역): panel visibility is CSS-driven
+    // desktop dropdowns (회사소개 / 솔루션): panel visibility is CSS-driven
     // (:hover/:focus-within on .nav-item-drop); this only keeps each toggle's
     // aria-expanded state in sync, since a mismatched ARIA state is worse
     // than none for screen-reader users. Runs per dropdown so any number work.
@@ -176,51 +176,11 @@
     co.observe(counters[0]);
   }
 
-  /* ---------------------------------------------- CYCLE (interactive)
-     Base/inactive appearance (background: var(--card), color: var(--ink),
-     box-shadow) is already supplied by the .node CSS rule, and the
-     active look (color: var(--paper), scale) by .node.active — so this
-     only needs to set the per-node DYNAMIC accent color inline, and
-     clear it (empty string) when inactive so the CSS default re-applies.
-     No hex literals duplicated here. */
-  function setupCycle() {
-    var nodes = $all('#ring .node');
-    if (!nodes.length) return;
-    var ringRole = $('#ringRole'), ringKo = $('#ringKo'), ringEn = $('#ringEn');
-    var badge = $('#cycleBadge'), title = $('#cycleTitle'), dKo = $('#cycleDescKo'), dEn = $('#cycleDescEn');
-    var dots = $all('#cycleDots span');
-
-    function select(idx) {
-      nodes.forEach(function (n, k) {
-        var on = k === idx, color = n.getAttribute('data-color');
-        n.classList.toggle('active', on);
-        n.style.background = on ? color : '';
-        n.style.boxShadow = on ? '0 16px 34px -12px ' + color : '';
-      });
-      var d = nodes[idx], c = d.getAttribute('data-color');
-      if (ringRole) { ringRole.textContent = d.getAttribute('data-role'); ringRole.style.color = c; }
-      if (ringKo) ringKo.textContent = d.getAttribute('data-name-ko');
-      if (ringEn) ringEn.textContent = d.getAttribute('data-name-en');
-      if (badge) { badge.textContent = d.getAttribute('data-no'); badge.style.background = c; }
-      if (title) title.innerHTML = '<span class="t-ko">' + d.getAttribute('data-name-ko') + '</span><span class="t-en">' + d.getAttribute('data-name-en') + '</span> · <span style="color:' + c + '">' + d.getAttribute('data-role') + '</span>';
-      if (dKo) dKo.textContent = d.getAttribute('data-dko');
-      if (dEn) dEn.textContent = d.getAttribute('data-den');
-      dots.forEach(function (dot, k) {
-        var on = k === idx;
-        dot.classList.toggle('active', on);
-        dot.style.background = on ? nodes[k].getAttribute('data-color') : '';
-      });
-    }
-    nodes.forEach(function (n, i) {
-      n.addEventListener('click', function () { select(i); });
-      n.addEventListener('mouseenter', function () { select(i); });
-    });
-  }
-
   /* ---------------------------------------------- HISTORY (interactive)
-     Same pattern as setupCycle(): base/active TEXT color comes from the
-     .hist-year / .hist-year.active CSS rules; only the per-year dynamic
-     background/border accent is set inline, cleared on deselect. */
+     Base/active TEXT color comes from the .hist-year / .hist-year.active
+     CSS rules; only the per-year dynamic background/border accent is set
+     inline, and cleared (empty string) on deselect so the CSS default
+     re-applies. */
   function setupHistory() {
     var btns = $all('#histYears .hist-year');
     if (!btns.length) return;
@@ -251,11 +211,10 @@
     });
   }
 
+  // "about" card under an article, keyed by the theme's `biz` link (see
+  // api/_lib/news-store.js THEMES). Anything else falls back to careers.
   var BIZ_INFO = {
-    'culiver-aqua.html': { no: '01', nko: '컬리버', nen: 'CULIVER', tko: '스마트 양식', ten: 'SMART AQUACULTURE', ink: '#0E4E78' },
-    'amp.html': { no: '02', nko: '에이엠피', nen: 'AMP', tko: '수처리 솔루션', ten: 'WATER TREATMENT', ink: '#166578' },
-    'cobaltive.html': { no: '03', nko: '코발티브', nen: 'COBALTIVE', tko: '자원순환 소재', ten: 'UPCYCLED MATERIALS', ink: '#6E5D38' },
-    'susinje-farm.html': { no: '04', nko: '수신제팜', nen: 'SUSINJE FARM', tko: '스마트팜 · 유통', ten: 'SMART FARM · DISTRIBUTION', ink: '#3E7C4F' }
+    'business.html': { no: '→', nko: '컬리버 솔루션', nen: 'CULIVER solution', tko: '흰다리새우 육상 양식 통합 솔루션', ten: 'Integrated land-based shrimp farming', ink: '#0E4E78' }
   };
 
   function newsDateLabel(iso) {
@@ -404,7 +363,7 @@
       coverEl.setAttribute('aria-label', title + ' 관련 이미지');
       coverEl.style.backgroundImage = photoBackgroundValue(n.cover, n.photo);
     }
-    document.title = title + ' — 컬리버 그룹 뉴스룸';
+    document.title = title + ' — 컬리버 CULIVER';
     // both breadcrumb slots get the SAME (currently selected) title, not
     // separate ko/en text — the article language picker can pick any of 6
     // languages, not just the 2 the sitewide chrome toggle knows about, so
@@ -434,7 +393,7 @@
     return '<a class="about-card" href="careers.html">' +
       '<span class="badge" style="background:#0B2438">👥</span>' +
       '<span class="body"><h4><span class="t-ko">채용 공고 보기</span><span class="t-en">View open positions</span></h4>' +
-      '<p><span class="t-ko">컬리버 그룹 채용</span><span class="t-en">CULIVER Group careers</span></p></span></a>';
+      '<p><span class="t-ko">컬리버 채용</span><span class="t-en">CULIVER careers</span></p></span></a>';
   }
 
   function renderArticle(root, n, prevId, nextId) {
@@ -583,7 +542,6 @@
     setupScroll();
     setupReveal();
     setupCounters();
-    setupCycle();
     setupHistory();
     setupNews();
     setupArticle();
