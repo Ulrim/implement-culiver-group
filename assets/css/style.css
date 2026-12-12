@@ -215,7 +215,7 @@ input:focus, textarea:focus, select:focus {
 .nav-drop-panel a:hover { background: rgba(27,110,125,.09); }
 .nav-drop-panel .nm { font-family: var(--serif); font-size: 15px; font-weight: 600; }
 .nav-drop-panel .en { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; color: var(--text-3); }
-/* panel heading names what the items are (계열사 / GROUP sections) */
+/* panel heading names what the items are */
 .nav-drop-head { grid-column: 1 / -1; padding: 4px 14px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: .2em; color: var(--text-3); }
 /* full-width "see all" foot link, laid out as a row not a stacked item */
 .nav-drop-all { grid-column: 1 / -1; flex-direction: row !important; align-items: center; gap: 6px; margin-top: 4px; padding-top: 12px !important; border-top: 1px solid rgba(6,32,43,.08); border-radius: 0 !important; font-size: 13px; font-weight: 700; color: var(--tide-ink); }
@@ -637,7 +637,7 @@ body.subpage .gnb.menu-open { background: transparent; border-bottom-color: tran
 .metrics.on-dark .metric .note { color: var(--text-3-dark); }
 
 /* bento-style metrics (sustainability impact section)
-   Same gapless pattern as .bento-grid: lead tile spans the full first
+   Gapless 1 + 3 layout: lead tile spans the full first
    row, the remaining 3 metrics fill one equal-width row beneath it. */
 .metrics.bento-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
 .metrics.bento-metrics .metric { background: var(--card); border: 1px solid rgba(11,30,45,.08); border-radius: var(--radius-card); border-left: none; padding: var(--space-4) var(--space-3); }
@@ -718,7 +718,7 @@ body.subpage .gnb.menu-open { background: transparent; border-bottom-color: tran
 /* Split — text + image, two columns */
 .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(28px,4vw,56px); align-items: center; }
 .split-text > p { margin: 18px 0 0; font-size: 16px; line-height: 1.8; color: var(--text-2); }
-.split-text > p.eyebrow { margin: 0 0 14px; }
+.split-text > p.eyebrow { margin: 0 0 14px; font-size: 12.5px; line-height: normal; color: var(--teal-ink); }
 .split-text .split-steps { list-style: none; margin: 24px 0 18px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; counter-reset: step; }
 .split-text .split-steps li { position: relative; padding-left: 34px; font-size: 14.5px; line-height: 1.5; color: var(--ink); min-height: 24px; display: flex; align-items: center; }
 .split-text .split-steps li::before { counter-increment: step; content: counter(step,decimal-leading-zero); position: absolute; left: 0; top: 1px; font-family: var(--display); font-size: 12px; font-weight: 800; color: var(--teal-ink); }
@@ -738,3 +738,17 @@ body.subpage .gnb.menu-open { background: transparent; border-bottom-color: tran
   .tile-grid, .tile-grid.cols-5 { grid-template-columns: 1fr; }
   .split-text .split-steps { grid-template-columns: 1fr; }
 }
+
+/* FAQ — native <details> rows */
+.faq { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.faq details { background: var(--card); border: 1px solid rgba(11,30,45,.08); border-radius: var(--radius-sm); }
+.bg-card .faq details { background: var(--paper); }
+.faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 18px 22px; font-size: 16.5px; font-weight: 700; color: var(--ink); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; font-family: var(--display); font-size: 20px; font-weight: 600; color: var(--teal-ink); }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { margin: 0; padding: 0 22px 20px; font-size: 15px; line-height: 1.8; color: var(--text-2); }
+/* centred "ask us" link closing an explanatory section */
+.ask-row { margin-top: 36px; text-align: center; }
+.ask-row .more-link { margin-top: 0; }
+.fine-note a { color: var(--teal-ink); font-weight: 700; text-decoration: none; white-space: nowrap; }

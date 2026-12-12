@@ -76,10 +76,11 @@ ABOUT_SECTIONS = [
     ("about.html#overview", "회사 개요", "Overview"),
 ]
 SOLUTION_SECTIONS = [
-    ("business.html#elements", "다섯 가지 관리 요소", "Five elements"),
-    ("business.html#tech", "핵심 기술", "Core technology"),
-    ("business.html#process", "운영 방식", "How it works"),
+    ("business.html#problem", "폐사 원인", "Why shrimp die"),
+    ("business.html#elements", "다섯 가지 요소", "Five elements"),
+    ("business.html#process", "운영 순서", "Daily routine"),
     ("business.html#results", "측정 결과", "Results"),
+    ("business.html#adoption", "도입 절차", "Getting started"),
 ]
 
 # top-level items that open a dropdown panel of section jump-links.
@@ -606,6 +607,47 @@ def roles_list():
     return out
 
 
+RESULT_NOTE_KO = "컬리버가 자체적으로 측정한 수치입니다. 양식장 조건에 따라 결과는 달라질 수 있습니다."
+RESULT_NOTE_EN = "These are CULIVER's own measurements. Results can differ with each farm's conditions."
+
+
+def ask_row(ko="이 내용으로 상담 문의하기", en="Ask us about this", href="contact.html"):
+    """Contact link that closes an explanatory section (there is no phone
+    number to show, so every explanation ends at the inquiry form)."""
+    return f'      <div class="ask-row reveal"><a class="more-link" href="{href}">{t(ko, en)} →</a></div>\n'
+
+
+# Every answer below restates a fact used elsewhere on the site; questions
+# whose answer the company has not supplied (price, lead time) say so.
+FAQ = [
+    ("어떤 질병을 검사하나요?", "Which diseases do you test for?",
+     "PCR 검사로 급성간췌장괴사병, 흰반점바이러스 등을 주 1회 검사합니다. 증상이 눈에 보이기 전에 찾아서 대응하기 위한 검사입니다.",
+     "A weekly PCR test screens for AHPND, white-spot virus and other diseases. The point is to find them and respond before symptoms are visible."),
+    ("수질은 무엇을, 얼마나 자주 재나요?", "What do you measure in the water, and how often?",
+     "수온, pH, 용존산소 등을 매일 3회 측정합니다. 측정값은 Shrimp365에 기록되고 주간 리포트로 정리됩니다.",
+     "Temperature, pH, dissolved oxygen and more, three times a day. The readings are logged in Shrimp365 and summarized in a weekly report."),
+    ("미생물제제에는 어떤 균이 들어 있나요?", "What is in the microbial agent?",
+     "컬리버 1호는 바실러스, 락토바실러스 등 6종을 조합한 복합 유용미생물제제입니다. 조성물과 배합에 대한 특허 출원을 진행 중입니다.",
+     "Culiver No.1 is a complex probiotic agent combining six strains including Bacillus and Lactobacillus. Patents on the composition and blend are pending."),
+    ("숨쉘은 무엇으로 만들고 어디에 쓰나요?", "What is SUMSHELL made of, and what is it for?",
+     "폐굴껍데기를 소성한 분말로 만든 pH 완충제입니다. 양식장 물의 pH가 크게 흔들리지 않게 하는 데 쓰며, 시험성적서를 보유하고 있습니다.",
+     "It is a pH buffer made from calcined waste oyster shell, used to keep the pH of farm water from swinging. A test report is on file."),
+    ("Shrimp365는 어떻게 이용하나요?", "How do I use Shrimp365?",
+     "웹과 앱으로 이용하는 서비스(SaaS)입니다. 수질 측정값과 생육 데이터를 기록하고 주간 리포트를 받아 봅니다.",
+     "It is a service (SaaS) used on web and app. You log water readings and growth data and receive a weekly report."),
+    ("가격과 도입 기간은 어떻게 되나요?", "What does it cost, and how long does adoption take?",
+     "가격과 도입에 걸리는 기간은 홈페이지에 공개하지 않고 있습니다. 문의 폼으로 양식장 상황을 알려 주시면 담당자가 안내해 드립니다.",
+     "Pricing and lead time are not published on this site. Tell us about your farm through the inquiry form and we will explain."),
+]
+
+
+def faq_block():
+    out = '      <div class="faq reveal">\n'
+    for qko, qen, ako, aen in FAQ:
+        out += f"        <details><summary>{t(qko, qen)}</summary><p>{t(ako, aen)}</p></details>\n"
+    return out + "      </div>\n"
+
+
 def cta_band(hko, hen, pko, pen, href, bko, ben, bg="bg-paper"):
     return f"""  <section class="section {bg}">
     <div class="wrap reveal">
@@ -641,11 +683,11 @@ def write(name, body, active=None, subpage=True):
 
 SITE = "컬리버 CULIVER"
 TITLES = {
-    "index.html": (f"흰다리새우 육상 양식 통합 솔루션 — {SITE}",
+    "index.html": (f"흰다리새우 육상 양식, 사료부터 데이터까지 — {SITE}",
                    "컬리버(CULIVER)는 흰다리새우 육상 양식에 필요한 사료·유용미생물·수질 관리·질병 진단·데이터 플랫폼을 함께 제공합니다. 생존율 70%."),
     "about.html": (f"회사소개 About — {SITE}", "컬리버(CULIVER)의 인사말, 연혁, 회사 개요를 소개합니다. 대표이사 정석, 2024년 설립, 전남 순천시."),
-    "business.html": (f"솔루션 Solution — {SITE}", "사료·미생물·수질·질병·데이터 다섯 가지를 하나로 묶은 컬리버의 흰다리새우 육상 양식 통합 솔루션."),
-    "products.html": (f"제품 Products — {SITE}", "미생물제제 컬리버 1호, 굴 패각으로 만든 pH 완충제 숨쉘, 양식 관리 플랫폼 Shrimp365."),
+    "business.html": (f"흰다리새우 육상 양식 통합 솔루션 — {SITE}", "사료·미생물·수질·질병·데이터 다섯 가지를 하나로 묶은 컬리버의 흰다리새우 육상 양식 통합 솔루션."),
+    "products.html": (f"새우 양식 미생물제제 · pH 완충제 · 관리 플랫폼 — {SITE}", "미생물제제 컬리버 1호, 굴 패각으로 만든 pH 완충제 숨쉘, 양식 관리 플랫폼 Shrimp365."),
     "sustainability.html": (f"지속가능경영 Sustainability — {SITE}", "폐사를 줄이고, 투입물을 측정값에 맞춰 쓰고, 버려지던 굴 껍데기를 원료로 쓰는 컬리버의 방식."),
     "ir.html": (f"투자정보 IR — {SITE}", "컬리버(CULIVER)의 시장, 성장 계획과 매출 목표, 인증 현황, IR 문의 안내."),
     "newsroom.html": (f"뉴스룸 Newsroom — {SITE}", "컬리버(CULIVER)의 보도자료·소식·채용 소식을 전합니다."),
@@ -663,8 +705,8 @@ home = f"""  <section id="top" class="hero">
       <p class="hero-eyebrow">CULIVER · SHRIMP FARMING SOLUTION</p>
       <h1 class="t-ko">흰다리새우 육상 양식,<br>사료부터 데이터까지 한 번에</h1>
       <h1 class="t-en">Land-based shrimp farming,<br>from feed to data in one system</h1>
-      <p class="hero-lead t-ko">컬리버는 흰다리새우 육상 양식장에 사료, 유용미생물, 수질 관리, 질병 진단, 데이터 플랫폼을 함께 제공하는 회사입니다. 이 솔루션을 적용한 양식의 생존율은 70%입니다.</p>
-      <p class="hero-lead t-en">CULIVER supplies land-based whiteleg shrimp farms with feed, probiotics, water-quality management, disease diagnostics and a data platform as one package. Survival rate with this solution: 70%.</p>
+      <p class="hero-lead t-ko">컬리버는 흰다리새우 육상 양식장에 사료, 유용미생물, 수질 관리, 질병 진단, 데이터 플랫폼을 함께 제공하는 회사입니다. 컬리버가 자체 측정한 생존율은 70%입니다.</p>
+      <p class="hero-lead t-en">CULIVER supplies land-based whiteleg shrimp farms with feed, probiotics, water-quality management, disease diagnostics and a data platform as one package. Survival rate in CULIVER's own measurements: 70%.</p>
       <div class="hero-cta">
         <a href="business.html" class="btn btn-primary">{t('솔루션 보기', 'See the solution')}<span>→</span></a>
         <a href="products.html" class="btn btn-ghost">{t('제품 보기', 'See products')}</a>
@@ -683,13 +725,13 @@ home = f"""  <section id="top" class="hero">
       <div class="section-head-row reveal">
         <div>
           <p class="eyebrow">SOLUTION</p>
-          <h2 class="h2 t-ko">새우 양식에 필요한 다섯 가지를<br>함께 제공합니다</h2>
-          <h2 class="h2 t-en">The five things a shrimp farm needs,<br>supplied together</h2>
+          <h2 class="h2 t-ko">흰다리새우는 왜 폐사하고,<br>어떻게 줄이나</h2>
+          <h2 class="h2 t-en">Why whiteleg shrimp die,<br>and how to lose fewer</h2>
         </div>
         <a class="more-link" href="business.html">{t('솔루션 자세히 보기', 'More on the solution')} →</a>
       </div>
-      <p class="section-lead reveal">{t('흰다리새우 양식은 수질이 나빠지거나 질병이 돌면 폐사로 이어지기 쉽고, 현장 관리는 오랫동안 경험과 감에 의존해 왔습니다. 컬리버는 양식에 필요한 다섯 가지 요소를 표준화해 한 묶음으로 제공합니다.',
-        'In whiteleg shrimp farming, poor water or an outbreak quickly turns into losses, and farms have long been run on experience and feel. CULIVER standardizes the five things a farm needs and supplies them as one package.')}</p>
+      <p class="section-lead reveal">{t('폐사는 사육수의 수질이 흔들리거나 급성간췌장괴사병, 흰반점바이러스 같은 질병이 돌 때 생기고, 늦게 발견할수록 커집니다. 컬리버는 이를 다섯 가지 요소로 나눠 관리합니다. 사료부터 데이터 플랫폼까지 한 회사에서 제공합니다.',
+        'Losses come when the rearing water swings or when diseases such as AHPND and white-spot virus spread, and they grow the later they are found. CULIVER manages this through five elements, and one company supplies all of them, from feed to the data platform.')}</p>
       <div class="tile-grid cols-5 reveal-stagger">
 {element_tiles()}      </div>
     </div>
@@ -700,8 +742,8 @@ home = f"""  <section id="top" class="hero">
       <div class="section-head-row reveal">
         <div>
           <p class="eyebrow">PRODUCTS</p>
-          <h2 class="h2 t-ko">제품 세 가지</h2>
-          <h2 class="h2 t-en">Three products</h2>
+          <h2 class="h2 t-ko">어떤 제품을 쓰나</h2>
+          <h2 class="h2 t-en">Which products are used</h2>
         </div>
         <a class="more-link" href="products.html">{t('제품 자세히 보기', 'More on products')} →</a>
       </div>
@@ -714,8 +756,8 @@ home = f"""  <section id="top" class="hero">
     <div class="wrap split reveal">
       <div class="split-text">
         <p class="eyebrow">DATA · SHRIMP365</p>
-        <h2 class="h2 t-ko">매일 측정하고,<br>기록을 보고 운영합니다</h2>
-        <h2 class="h2 t-en">Measured every day,<br>run from the record</h2>
+        <h2 class="h2 t-ko">수질과 질병은<br>어떻게 관리하나</h2>
+        <h2 class="h2 t-en">How water and disease<br>are managed</h2>
         <p class="t-ko">수온, pH, 용존산소를 매일 3회 측정하고 PCR 검사를 주 1회 합니다. 측정값과 생육 기록은 Shrimp365에 쌓이고 주간 리포트로 정리되어, 문제가 커지기 전에 확인하고 대응할 수 있습니다.</p>
         <p class="t-en">Temperature, pH and dissolved oxygen are measured three times a day, and PCR tests run weekly. The readings and growth records build up in Shrimp365 and come back as a weekly report, so problems are seen and handled before they grow.</p>
         <ol class="split-steps">
@@ -726,8 +768,8 @@ home = f"""  <section id="top" class="hero">
           <li>{t('주간 리포트', 'Weekly report')}</li>
           <li>{t('조기 대응', 'Early response')}</li>
         </ol>
-        <p class="split-note">{t('측정 결과', 'Results')} · {t('생존율 70% · 수질 정상화 7일 · 미생물 비용 65% 절감', '70% survival · water recovery in 7 days · 65% lower microbial cost')}</p>
-        <a class="more-link" href="business.html#results">{t('측정 결과 보기', 'See the results')} →</a>
+        <p class="split-note">{t('자체 측정 결과', 'Our own measurements')} · {t('생존율 70% · 수질 정상화 7일 · 미생물 비용 65% 절감', '70% survival · water recovery in 7 days · 65% lower microbial cost')}</p>
+        <a class="more-link" href="business.html#process">{t('운영 순서 자세히 보기', 'See the routine step by step')} →</a>
       </div>
       <div class="split-img" style="background-image:url('assets/img/biz-culiver.jpg')" role="img" aria-label="흰다리새우"></div>
     </div>
@@ -748,8 +790,8 @@ home = f"""  <section id="top" class="hero">
     </div>
   </section>
 
-""" + cta_band("양식장 도입, 제품 구매, 제휴를 문의하세요", "Ask about adoption, purchase or partnership",
-               "문의 폼으로 남겨 주시면 담당자가 연락드립니다.", "Leave a message on the form and we will get back to you.",
+""" + cta_band("우리 양식장에도 적용할 수 있을까", "Could this work on my farm?",
+               "양식장 상황을 문의 폼으로 알려 주시면 담당자가 연락드립니다.", "Tell us about your farm on the inquiry form and we will get back to you.",
                "contact.html", "문의하기", "Contact", bg="bg-card")
 write("index.html", home, active=None, subpage=False)
 
@@ -836,19 +878,20 @@ feature_cards = "".join(
 
 business = (
     page_hero("SOLUTION", "흰다리새우 육상 양식 통합 솔루션", "An integrated solution for land-based shrimp farming",
-              "프리미엄 사료, 복합 유용미생물, 질병 조기진단, 수질 데이터 관리를 하나로 묶어 제공합니다.",
-              "Premium feed, complex probiotics, early disease diagnostics and data-based water management in one system.",
+              "폐사가 왜 생기는지, 다섯 가지 요소가 각각 무엇을 하는지, 도입은 어떤 순서로 하는지 설명합니다.",
+              "Why losses happen, what each of the five elements does, and the order in which a farm adopts them.",
               [("business.html", "솔루션", "Solution")], bg=DEEP_GRADIENT)
     + f"""  <section id="problem" class="section bg-paper">
     <div class="wrap split reveal">
       <div class="split-text">
         <p class="eyebrow">WHY</p>
-        <h2 class="h2 t-ko">경험과 감에 의존해 온<br>새우 양식</h2>
-        <h2 class="h2 t-en">Shrimp farming has run<br>on experience and feel</h2>
-        <p class="t-ko">흰다리새우 양식은 수질이 나빠지거나 질병이 돌면 폐사로 이어지기 쉽습니다. 그런데 현장 관리는 오랫동안 운영자의 경험과 감에 의존해 왔습니다. 국내 새우 자급률은 10%입니다.</p>
-        <p class="t-ko">컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화한 통합 솔루션 기업입니다. 프리미엄 사료와 6종 복합 유용미생물, PCR 기반 질병 조기진단, Shrimp365 데이터 플랫폼으로 ‘감’에 의존하던 양식을 데이터 기반 표준 공정으로 바꿉니다.</p>
-        <p class="t-en">In whiteleg shrimp farming, poor water or an outbreak quickly turns into losses, yet farms have long been run on the operator's experience and feel. Korea produces only 10% of the shrimp it consumes.</p>
-        <p class="t-en">CULIVER standardizes the five elements of land-based whiteleg shrimp farming: feed, microbes, water, disease and data. Premium feed, a 6-strain probiotic blend, PCR-based early diagnostics and the Shrimp365 data platform turn farming by feel into a data-based standard process.</p>
+        <h2 class="h2 t-ko">흰다리새우는<br>왜 폐사할까</h2>
+        <h2 class="h2 t-en">Why do whiteleg<br>shrimp die?</h2>
+        <p class="t-ko">컬리버가 관리하는 폐사 원인은 크게 두 가지입니다. 하나는 사육수의 수질이 흔들리는 것이고, 다른 하나는 급성간췌장괴사병, 흰반점바이러스 같은 질병입니다. 둘 다 늦게 발견할수록 피해가 커지는데, 현장에서는 오랫동안 운영자의 경험과 감으로 판단해 왔습니다.</p>
+        <p class="t-ko">그래서 컬리버는 흰다리새우 육상 양식의 5대 요소(사료·미생물·수질·질병·데이터)를 표준화했습니다. 유용미생물로 수질을 잡고, 매일 3회 측정으로 변화를 확인하고, 주 1회 PCR 검사로 질병을 조기에 찾습니다. 사료부터 데이터 플랫폼까지 한 회사에서 제공합니다.</p>
+        <p class="t-en">CULIVER manages two main causes of loss. One is the rearing water swinging out of range. The other is disease, such as AHPND and white-spot virus. Both do more damage the later they are found, yet farms have long relied on the operator's experience and feel to judge them.</p>
+        <p class="t-en">So CULIVER standardized the five elements of land-based whiteleg shrimp farming: feed, microbes, water, disease and data. Probiotics steady the water, readings three times a day show changes, and a weekly PCR test finds disease early. One company supplies all of it, from feed to the data platform.</p>
+        <a class="more-link" href="contact.html">{t('우리 양식장 상황으로 상담하기', 'Talk through your farm with us')} →</a>
       </div>
       <div class="split-img" style="background-image:url('assets/img/hero.jpg')" role="img" aria-label="양식장 전경"></div>
     </div>
@@ -858,9 +901,9 @@ business = (
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">FIVE ELEMENTS</p>
-        <h2 class="h2 t-ko">다섯 가지 관리 요소</h2>
-        <h2 class="h2 t-en">The five elements</h2>
-        <p class="lead">{t('사료, 미생물, 수질, 질병, 데이터. 따로 구해서 맞추던 것을 하나의 기준으로 묶었습니다.', 'Feed, microbes, water, disease and data. What farms used to source and tune separately now comes under one standard.')}</p>
+        <h2 class="h2 t-ko">요소마다 무엇을 하나</h2>
+        <h2 class="h2 t-en">What each element does</h2>
+        <p class="lead">{t('사료, 미생물, 수질, 질병, 데이터. 각 요소가 양식장에서 맡는 일을 적었습니다.', 'Feed, microbes, water, disease and data. Here is the job each one does on the farm.')}</p>
       </div>
       <div class="tile-grid cols-5 reveal-stagger">
 {element_tiles(long=True)}      </div>
@@ -871,8 +914,8 @@ business = (
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">TECHNOLOGY</p>
-        <h2 class="h2 t-ko">핵심 기술</h2>
-        <h2 class="h2 t-en">Core technology</h2>
+        <h2 class="h2 t-ko">어떤 기술로 관리하나</h2>
+        <h2 class="h2 t-en">The technology behind it</h2>
       </div>
       <div class="feature-grid reveal-stagger">
 {feature_cards}      </div>
@@ -883,8 +926,8 @@ business = (
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">HOW IT WORKS</p>
-        <h2 class="h2 t-ko">양식장에서는 이렇게 운영합니다</h2>
-        <h2 class="h2 t-en">How a farm runs on it</h2>
+        <h2 class="h2 t-ko">어떤 순서로 운영하나</h2>
+        <h2 class="h2 t-en">The routine on the farm</h2>
       </div>
       <div class="steps reveal">
         <div class="step"><div class="n">1</div><h3>{t('사료 · 미생물 투입', 'Feed and probiotics')}</h3><p>{t('프리미엄 사료를 주고, 복합 유용미생물 ‘컬리버 1호’를 사육수에 넣습니다.', 'Premium feed goes in, and the ‘Culiver No.1’ probiotic blend is dosed into the rearing water.')}</p></div>
@@ -899,13 +942,40 @@ business = (
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">RESULTS</p>
-        <h2 class="h2 t-ko">측정 결과</h2>
-        <h2 class="h2 t-en">Measured results</h2>
-        <p class="lead">{t('컬리버 솔루션을 적용해 얻은 수치입니다. (회사 자료 기준)', 'Figures obtained with the CULIVER solution. (Source: company data)')}</p>
+        <h2 class="h2 t-ko">도입하면 무엇이 달라지나</h2>
+        <h2 class="h2 t-en">What changes after adoption</h2>
+        <p class="lead">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
       </div>
       <div class="metrics bento-metrics reveal-stagger">
 {result_metrics()}      </div>
-    </div>
+{ask_row()}    </div>
+  </section>
+
+  <section id="adoption" class="section tall bg-card">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">GETTING STARTED</p>
+        <h2 class="h2 t-ko">도입 절차는 어떻게 되나</h2>
+        <h2 class="h2 t-en">How adoption works</h2>
+        <p class="lead">{t('아래 순서로 진행합니다. 단계별 소요 기간과 비용은 양식장마다 달라 상담에서 안내합니다.', 'It goes in the order below. How long each step takes and what it costs differ by farm, so we explain that in the consultation.')}</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step"><div class="n">1</div><h3>{t('문의', 'Inquiry')}</h3><p>{t('문의 폼에 양식장 상황과 궁금한 점을 적어 보내 주세요.', "Send us your farm's situation and your questions through the inquiry form.")}</p></div>
+        <div class="step"><div class="n">2</div><h3>{t('상담', 'Consultation')}</h3><p>{t('담당자가 연락드려 현재 운영 방식을 듣고, 다섯 가지 요소 중 무엇이 필요한지 함께 확인합니다.', 'We contact you, hear how the farm runs now, and work out together which of the five elements you need.')}</p></div>
+        <div class="step"><div class="n">3</div><h3>{t('공급 · 적용', 'Supply and start')}</h3><p>{t('사료, 컬리버 1호, 숨쉘을 공급하고 수질 측정과 PCR 검사, Shrimp365 기록을 시작합니다.', 'We supply feed, Culiver No.1 and SUMSHELL, and start the water checks, PCR tests and Shrimp365 logging.')}</p></div>
+        <div class="step"><div class="n">4</div><h3>{t('주간 점검', 'Weekly review')}</h3><p>{t('주간 리포트로 수질과 생육을 확인하고, 문제가 보이면 조기에 대응합니다.', 'The weekly report shows water and growth, and problems are handled early.')}</p></div>
+      </div>
+{ask_row('도입 상담 문의하기', 'Ask about adoption')}    </div>
+  </section>
+
+  <section id="faq" class="section tall bg-paper">
+    <div class="wrap">
+      <div class="section-intro reveal">
+        <p class="eyebrow">FAQ</p>
+        <h2 class="h2 t-ko">자주 묻는 질문</h2>
+        <h2 class="h2 t-en">Frequently asked questions</h2>
+      </div>
+{faq_block()}{ask_row('다른 질문 문의하기', 'Ask another question')}    </div>
   </section>
 
   <section class="section tall bg-card">
@@ -933,7 +1003,7 @@ business = (
   </section>
 
 """
-    + cta_band("양식장에 도입하고 싶으신가요?", "Want this on your farm?",
+    + cta_band("우리 양식장에도 적용할 수 있을까", "Could this work on my farm?",
                "양식장 규모와 현재 상황을 알려 주시면 상담해 드립니다.", "Tell us your farm's size and situation and we will talk it through.",
                "contact.html", "도입 문의", "Ask about adoption")
 )
@@ -950,13 +1020,13 @@ products = (
     <div class="wrap">
       <div class="section-intro reveal">
         <p class="eyebrow">LINEUP</p>
-        <h2 class="h2 t-ko">제품 세 가지</h2>
-        <h2 class="h2 t-en">Three products</h2>
-        <p class="lead">{t('두 가지는 양산 중이고, Shrimp365는 운영 중입니다.', 'Two are in production, and Shrimp365 is live.')}</p>
+        <h2 class="h2 t-ko">어떤 제품이 있나</h2>
+        <h2 class="h2 t-en">The products</h2>
+        <p class="lead">{t('사육수에 넣는 미생물제제, pH를 잡는 완충제, 기록과 리포트를 맡는 플랫폼입니다. 컬리버 1호와 숨쉘은 양산 중이고 Shrimp365는 운영 중입니다.', 'A microbial agent for the rearing water, a buffer that steadies pH, and a platform for records and reports. Culiver No.1 and SUMSHELL are in production, and Shrimp365 is live.')}</p>
       </div>
       <div class="product-grid product-grid-lg reveal-stagger">
 {product_cards(points=True)}      </div>
-      <p class="fine-note reveal">{t('규격, 가격, 구매 방법은 문의 폼으로 알려 주시면 안내해 드립니다.', 'For specifications, pricing and how to order, please send us a message through the inquiry form.')}</p>
+      <p class="fine-note reveal">{t('규격, 사용량, 가격, 구매 방법은 홈페이지에 공개하지 않고 있습니다. 문의 폼으로 남겨 주시면 안내해 드립니다.', 'Specifications, dosage, pricing and how to order are not published on this site. Send us a message through the inquiry form and we will explain.')} <a href="{product_contact}">{t('제품 문의하기', 'Ask about a product')} →</a></p>
     </div>
   </section>
 
@@ -964,25 +1034,25 @@ products = (
     <div class="wrap split reveal">
       <div class="split-text">
         <p class="eyebrow">IN USE</p>
-        <h2 class="h2 t-ko">세 제품은 양식장에서<br>함께 쓰입니다</h2>
-        <h2 class="h2 t-en">The three are used<br>together on the farm</h2>
-        <p class="t-ko">컬리버 1호는 사육수에 넣는 유용미생물이고, 숨쉘은 그 물의 pH를 완충합니다. 매일 측정한 수질과 생육 기록은 Shrimp365에 남아 주간 리포트로 돌아옵니다.</p>
-        <p class="t-en">Culiver No.1 is the probiotic dosed into the rearing water, and SUMSHELL buffers that water's pH. The daily water readings and growth records stay in Shrimp365 and come back as a weekly report.</p>
+        <h2 class="h2 t-ko">세 제품은 양식장에서<br>어떻게 함께 쓰나</h2>
+        <h2 class="h2 t-en">How the three work<br>together on the farm</h2>
+        <p class="t-ko">컬리버 1호를 사육수에 넣으면 유익균이 수질을 개선하고 유해균을 억제합니다. 숨쉘은 그 물의 pH가 크게 흔들리지 않게 완충합니다. 매일 3회 측정한 수질과 생육 기록은 Shrimp365에 남고, 주간 리포트에서 문제가 보이면 조기에 대응합니다.</p>
+        <p class="t-en">Dosed into the rearing water, Culiver No.1's beneficial bacteria improve the water and suppress harmful ones. SUMSHELL buffers that water so its pH does not swing. Water readings taken three times a day and growth records stay in Shrimp365, and when the weekly report shows a problem it is handled early.</p>
         <ol class="split-steps">
           <li>{t('컬리버 1호 · 사육수에 투입', 'Culiver No.1 · into the water')}</li>
           <li>{t('숨쉘 · pH 완충', 'SUMSHELL · pH buffering')}</li>
           <li>{t('Shrimp365 · 측정값 기록', 'Shrimp365 · log readings')}</li>
           <li>{t('Shrimp365 · 주간 리포트', 'Shrimp365 · weekly report')}</li>
         </ol>
-        <a class="more-link" href="business.html#process">{t('운영 방식 자세히 보기', 'How a farm runs on it')} →</a>
+        <a class="more-link" href="business.html#process">{t('운영 순서 자세히 보기', 'See the routine step by step')} →</a>
       </div>
       <div class="split-img" style="background-image:url('assets/img/biz-culiver.jpg')" role="img" aria-label="흰다리새우"></div>
     </div>
   </section>
 
 """
-    + cta_band("제품 · 구매 문의", "Product and purchase inquiries",
-               "필요한 제품과 양식장 규모를 알려 주세요.", "Tell us which product you need and the size of your farm.",
+    + cta_band("제품은 어떻게 구매하나", "How to buy",
+               "필요한 제품과 양식장 규모를 문의 폼으로 알려 주시면 담당자가 안내해 드립니다.", "Tell us which product you need and the size of your farm on the inquiry form, and we will explain how to order.",
                product_contact, "문의하기", "Contact")
 )
 write("products.html", products, active="products.html")
@@ -1036,7 +1106,7 @@ sustain = (
         <p class="eyebrow">FIGURES</p>
         <h2 class="h2 t-ko">관련 수치</h2>
         <h2 class="h2 t-en">The numbers behind it</h2>
-        <p class="lead">{t('컬리버 솔루션을 적용해 얻은 수치입니다. (회사 자료 기준)', 'Figures obtained with the CULIVER solution. (Source: company data)')}</p>
+        <p class="lead">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
       </div>
       <div class="metrics bento-metrics reveal-stagger">
 {result_metrics()}      </div>
