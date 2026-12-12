@@ -38,8 +38,7 @@ PAGES = [
     ("ir.html", "투자정보"),
     ("newsroom.html", "뉴스룸(목록)"),
     ("news.html", "뉴스 상세 템플릿"),
-    ("careers.html", "채용(홈)"),
-    ("careers-culiver.html", "채용 상세"),
+    ("careers.html", "채용"),
     ("contact.html", "문의"),
 ]
 

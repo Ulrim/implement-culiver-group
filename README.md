@@ -17,10 +17,12 @@
 | `ir.html` | 투자정보 |
 | `newsroom.html` | 뉴스룸 목록 (`/api/news`에서 로드) |
 | `news.html` | 뉴스 상세 (`?id=`로 기사 지정) |
-| `news-1.html` ~ `news-6.html` | 구 URL 호환용 → `news.html?id=news-N` |
-| `careers.html`, `careers-culiver.html` | 채용 |
+| `news-1.html`, `news-2.html` | 시드 기사 2건의 구 URL 호환용 → `news.html?id=news-N` |
+| `careers.html` | 채용 (현재 게시된 공고 없음 → 문의 폼 연결) |
 | `contact.html` | 문의 (이메일 발송) |
 | `admin.html` | 뉴스룸 관리자 (직접 작성한 파일, `robots: noindex`) |
+
+리다이렉트(`vercel.json`, 모두 영구): 삭제된 옛 회사 소개·채용 상세 페이지, `news-3.html` ~ `news-6.html` → `/newsroom.html`, `careers-culiver.html` → `/careers.html`.
 
 `admin.html`을 제외한 모든 HTML은 생성물입니다. 직접 고치지 말고 `tools/build_pages.py`를 수정한 뒤 다시 빌드하세요.
 
@@ -81,7 +83,9 @@ Vercel → Project → Settings → Environment Variables. 변경 후에는 재�
 - **분류**: 보도자료 · 소식 · 채용
 - **언어**: 한국어·영어는 필수, 베트남어·태국어·일본어·중국어는 선택. 자동 번역은 없으며 제목과 본문이 모두 입력된 언어만 방문자에게 노출됩니다.
 - **이미지**: jpg/png/webp/gif를 올리면 브라우저에서 리사이즈해 JPG로 Blob에 저장합니다. URL 직접 입력도 가능합니다.
-- 기사는 KV의 키 하나에 JSON 배열로 저장되며, 저장소가 비어 있으면 `api/_lib/news-store.js`의 시드 기사로 채워집니다.
+- 기사는 KV의 키 하나(`news:list`)에 JSON 배열로 저장됩니다.
+- **시드 · 마이그레이션**: `api/_lib/news-store.js`의 `SEED`(회사 자료에 있던 컬리버 기사 2건, `news-1`·`news-2`)가 기본 기사입니다. 저장소에 시드 버전 표시(`news:seed-version`)가 없거나 `SEED_VERSION`보다 낮으면, 첫 조회 때 한 번만 예전 시드 기사(id `news-1` ~ `news-6`)를 지우고 현재 시드를 넣습니다. 관리자가 작성한 기사는 그대로 둡니다. 이후에는 다시 실행되지 않으므로 시드 기사를 관리자 화면에서 고치거나 지워도 되살아나지 않습니다.
+- 사진이 없는 기사는 분류·날짜를 보여주는 패널로 표시됩니다.
 
 KV·Blob 환경 변수 없이 `vercel dev`로 실행하면 메모리 저장소와 data URI로 대체되어 관리자 화면을 바로 시험할 수 있습니다. 서버를 재시작하면 초기화되므로 운영 환경에서는 반드시 두 저장소를 연결하세요.
 
@@ -98,4 +102,4 @@ python3 tools/build_pages.py && python3 tools/generate_copy_sheet.py   # content
 
 ## 아직 채워지지 않은 정보
 
-대표 이메일·전화, 상세 주소, 사업자 정보, 제품·현장 사진, IR 자료·감사보고서 PDF, 실제 채용 공고는 아직 받지 못했습니다. 목록과 현재 상태는 `content/data-to-fill.xlsx`를 참고하세요.
+대표 이메일·전화, 상세 주소, 사업자 정보, 제품·현장 사진, 실제 뉴스 기사, 성과 수치의 근거, 도입 절차·가격·제품 사양, 대표이사 인사말, IR 자료·감사보고서 PDF, 실제 채용 공고는 아직 받지 못했습니다. 자료에 없는 내용은 사이트에 임의로 적지 않습니다. 홈 첫 화면 배경(`assets/img/hero.jpg`)은 워터마크가 있는 스톡 이미지로, 장식용 배경으로만 쓰고 있으며 라이선스 확인과 실제 사진 교체가 필요합니다. 목록과 현재 상태는 `content/data-to-fill.xlsx`를 참고하세요.

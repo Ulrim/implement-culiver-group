@@ -145,7 +145,6 @@
 
   function setupLangTabs() {
     var tabs = $all('.lang-tab');
-    var panels = $all('.lang-panel');
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () { activateLangTab(tab.getAttribute('data-lang')); });
     });

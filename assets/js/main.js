@@ -77,6 +77,13 @@
         document.body.style.overflow = open ? 'hidden' : '';
       });
       $all('a[href^="#"], a[href$=".html"]', menu).forEach(function (a) { a.addEventListener('click', close); });
+      // Escape closes the open menu and hands focus back to the button that opened it
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && menu.classList.contains('open')) {
+          close();
+          ham.focus();
+        }
+      });
       window.matchMedia('(max-width: 900px)').addEventListener('change', function (e) {
         if (!e.matches) close();
       });
@@ -254,9 +261,18 @@
   // theme enum (see api/_lib/news-store.js THEMES) — never free text —
   // so they're safe to place directly into a style attribute. `photo` is
   // NOT placed here — see applyCardPhotos().
+  // photo-less design: tag + date on the theme colour (same markup as
+  // tools/build_pages.py news_cards())
+  function noPhotoPanelHtml(n) {
+    return '<span class="np-tag"><span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
+      '<span class="np-date">' + escHtml(newsDateLabel(n.date)) + '</span>';
+  }
+
   function newsCardHtml(n, index) {
     return '<a href="news.html?id=' + encodeURIComponent(n.id) + '" class="news-card" data-tag="' + escHtml(n.tagKo) + '" data-card-index="' + index + '">' +
-      '<div class="news-photo" role="img" aria-label="' + escHtml(n.titleKo) + ' 관련 이미지"></div>' +
+      (n.photo
+        ? '<div class="news-photo" role="img" aria-label="' + escHtml(n.titleKo) + ' 관련 이미지"></div>'
+        : '<div class="news-photo no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
       '<div class="news-body">' +
       '<div class="news-meta"><span class="news-tag" style="color:' + n.color + ';background:' + n.chipbg + '">' +
       '<span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
@@ -269,7 +285,9 @@
   function applyCardPhotos(container, items) {
     items.forEach(function (n, i) {
       var el = container.querySelector('.news-card[data-card-index="' + i + '"] .news-photo');
-      if (el) el.style.backgroundImage = photoBackgroundValue(n.overlay, n.photo);
+      if (!el) return;
+      el.style.backgroundImage = photoBackgroundValue(n.overlay, n.photo);
+      if (!n.photo) el.style.backgroundColor = n.color;
     });
   }
 
@@ -327,6 +345,15 @@
   }
 
   function renderArticleError(root) {
+    // the template ships with a "불러오는 중…" breadcrumb/title placeholder;
+    // replace it so a missing or unknown id does not look like it is still loading
+    var crumb = $('.page-hero .breadcrumb [aria-current="page"]');
+    if (crumb) {
+      var ko = crumb.querySelector('.t-ko'), en = crumb.querySelector('.t-en');
+      if (ko) ko.textContent = '기사를 찾을 수 없습니다';
+      if (en) en.textContent = 'Article not found';
+    }
+    document.title = (document.body.getAttribute('data-lang') === 'en' ? 'Article not found' : '기사를 찾을 수 없습니다') + ' — 컬리버 CULIVER';
     root.innerHTML = '<div class="article">' +
       '<p><span class="t-ko">기사를 찾을 수 없습니다.</span><span class="t-en">Article not found.</span></p>' +
       '<p><a class="btn btn-primary" href="newsroom.html"><span class="t-ko">뉴스룸으로</span><span class="t-en">Back to Newsroom</span></a></p>' +
@@ -360,7 +387,12 @@
     if (titleEl) titleEl.textContent = title;
     if (bodyEl) bodyEl.innerHTML = paras.map(function (p) { return '<p>' + escHtml(p) + '</p>'; }).join('');
     if (coverEl) {
-      coverEl.setAttribute('aria-label', title + ' 관련 이미지');
+      if (n.photo) {
+        coverEl.setAttribute('role', 'img');
+        coverEl.setAttribute('aria-label', title + ' 관련 이미지');
+      } else {
+        coverEl.style.backgroundColor = n.color;
+      }
       coverEl.style.backgroundImage = photoBackgroundValue(n.cover, n.photo);
     }
     document.title = title + ' — 컬리버 CULIVER';
@@ -417,7 +449,9 @@
       '<span class="art-date">' + escHtml(newsDateLabel(n.date)) + '</span></div>' +
       (langButtons ? '<div class="art-langs" id="artLangs" role="group" aria-label="기사 언어 선택">' + langButtons + '</div>' : '') +
       '<h1 id="artTitle"></h1>' +
-      '<div class="art-cover" role="img"></div>' +
+      (n.photo
+        ? '<div class="art-cover"></div>'
+        : '<div class="art-cover no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
       '<div id="artBody"></div>' +
       aboutCardHtml(n.biz) +
       '</article>' +
@@ -457,6 +491,16 @@
       var label = lang === 'en' ? 'Role: ' : '지원 직무: ';
       form.message.value = '[' + label + role + ']\n\n';
     }
+  }
+
+  // The API answers in Korean. In English the page shows its own message
+  // for the known failure cases instead of the Korean `error` text.
+  function sendFailureMessage(res, lang) {
+    var status = res && res.status;
+    if (lang !== 'en') return (res && res.error) || '전송에 실패했습니다. 다시 시도해 주세요.';
+    if (status === 400) return 'Please enter your name, a valid email address and a message.';
+    if (status >= 500) return 'We could not send your message because of a server problem. Please try again later.';
+    return 'Failed to send. Please try again.';
   }
 
   function setupForm() {
@@ -507,15 +551,17 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
       }).then(function (r) {
-        return r.json().catch(function () { return { ok: r.ok }; });
+        return r.json().catch(function () { return { ok: r.ok }; }).then(function (body) {
+          body = body || {};
+          body.status = r.status;
+          return body;
+        });
       }).then(function (res) {
         if (res && res.ok) {
           if (wrap) wrap.classList.add('sent');
           if (sent) sent.classList.add('show');
         } else {
-          setError((res && res.error) || (lang === 'en'
-            ? 'Failed to send. Please try again.'
-            : '전송에 실패했습니다. 다시 시도해 주세요.'));
+          setError(sendFailureMessage(res, lang));
         }
       }).catch(function () {
         setError(lang === 'en'

@@ -8,7 +8,12 @@
     { "source": "/susinje-farm.html", "destination": "/", "permanent": true },
     { "source": "/careers-amp.html", "destination": "/careers.html", "permanent": true },
     { "source": "/careers-cobaltive.html", "destination": "/careers.html", "permanent": true },
-    { "source": "/careers-susinje.html", "destination": "/careers.html", "permanent": true }
+    { "source": "/careers-susinje.html", "destination": "/careers.html", "permanent": true },
+    { "source": "/news-3.html", "destination": "/newsroom.html", "permanent": true },
+    { "source": "/news-4.html", "destination": "/newsroom.html", "permanent": true },
+    { "source": "/news-5.html", "destination": "/newsroom.html", "permanent": true },
+    { "source": "/news-6.html", "destination": "/newsroom.html", "permanent": true },
+    { "source": "/careers-culiver.html", "destination": "/careers.html", "permanent": true }
   ],
   "headers": [
     {

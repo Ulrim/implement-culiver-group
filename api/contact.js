@@ -3,7 +3,7 @@
 
    환경 변수 (Vercel → Project → Settings → Environment Variables):
      RESEND_API_KEY     Resend API 키 (필수)              re_xxx
-     CONTACT_TO_EMAIL   문의를 받을 주소 (필수)           contact@culiver.ai
+     CONTACT_TO_EMAIL   문의를 받을 주소 (필수)           you@example.com
      CONTACT_FROM_EMAIL 발신 주소 (선택, 도메인 인증 필요)
                         미설정 시 onboarding@resend.dev (테스트용)
 
