@@ -29,6 +29,15 @@
    <use>, so d-* selectors must not depend on ancestors outside the symbol.
    ============================================================ */
 
+/* Gothic A1 draws U+002D as a wide dash. Headings take the hyphen from a
+   system face instead; where none of these is installed the Gothic A1
+   glyph is used as before. */
+@font-face {
+  font-family: "CU Hyphen";
+  src: local("Helvetica Neue"), local("Arial"), local("Roboto"), local("Liberation Sans"), local("Noto Sans"), local("DejaVu Sans");
+  unicode-range: U+2D;
+}
+
 :root {
   --paper: #F4F2EC;
   --paper-2: #EAE7DD;
@@ -49,7 +58,7 @@
   --d-mid: #6F9093;
   --d-faint: #B3C4C2;
 
-  --f-head: "Gothic A1", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --f-head: "CU Hyphen", "Gothic A1", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --f-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   --f-num: "Archivo", "Gothic A1", "Pretendard Variable", Pretendard, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -100,14 +109,9 @@ h1, h2, h3 { font-family: var(--f-head); font-weight: 300; color: var(--ink); le
 h1 { font-size: var(--t-h1); line-height: 1.3; }
 h2 { font-size: var(--t-h2); line-height: 1.34; }
 h3 { font-size: var(--t-h3); font-weight: 500; line-height: 1.35; letter-spacing: -.01em; }
-/* emphasis inside a light heading: same weight, a hairline under the phrase */
-h1 b, h2 b {
-  font-weight: 300;
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .24em;
-  text-decoration-color: var(--ink); white-space: nowrap;
-}
-.deep h2 b { text-decoration-color: var(--on-deep-muted); }
-[data-lang="en"] h1, [data-lang="en"] h2 { letter-spacing: -.012em; }
+/* emphasis inside a light heading: the marked words go one step up, to medium */
+h1 b, h2 b { font-weight: 500; white-space: nowrap; }
+[data-lang="en"] h1, [data-lang="en"] h2 { letter-spacing: -.012em; text-wrap: balance; }
 .h-sm { font-size: clamp(20px, 1.9vw, 26px); margin-bottom: 18px; }
 .lab { font: 500 var(--t-label)/1.5 var(--f-body); color: var(--muted); }
 .lead { color: var(--muted); max-width: 38em; }
@@ -150,6 +154,7 @@ section[id], article[id] { scroll-margin-top: calc(var(--hd) + 16px); }
 .lang button { background: none; border: 0; padding: 0 10px; min-width: 40px; height: 32px; color: var(--muted); }
 .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .gnb-cta { flex: none; white-space: nowrap; }
+.cta-s { display: none; }
 .menu-b { display: none; width: 44px; height: 44px; background: none; border: 1px solid var(--hair); border-radius: 2px; align-items: center; justify-content: center; flex: none; padding: 0; }
 .menu-b svg { width: 20px; height: 20px; stroke: var(--ink); stroke-width: 1.5; fill: none; }
 .menu-b .m-close, .menu-b[aria-expanded="true"] .m-open { display: none; }
@@ -303,6 +308,8 @@ h2 + .kv { margin-top: 28px; }
 .dlab-tank { transform: translate(-50%, -50%) rotate(-30deg); }
 .dlab-water { transform: translate(0, -50%) rotate(30deg); transform-origin: left center; }
 .nb { white-space: nowrap; }
+/* Gothic A1 draws the hyphen as a wide dash; take it from the body face */
+.hy { font-family: var(--f-body); }
 .tblock { display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--ink); width: min(100%, 318px); margin-top: 12px; font: 500 12.5px/1.45 var(--f-body); color: var(--muted); background: var(--paper); }
 .tblock > * { padding: 6px 10px; }
 .tblock .k { border-right: 1px solid var(--ink); }
@@ -337,8 +344,10 @@ h2 + .kv { margin-top: 28px; }
 .pane-all:hover { color: var(--accent-text); }
 
 /* ---------- home: the five elements ---------- */
-.sys-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
-.sys-grid > .pane { position: sticky; top: calc(var(--hd) + 24px); }
+/* the frame is as tall as the list beside it, so the two columns end together */
+.sys-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: stretch; }
+.sys-grid > .pane > .dwg { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.sys-grid .after { margin-bottom: 0; }
 .els { border-top: 1px solid var(--ink); }
 .elrow { border-bottom: 1px solid var(--hair); padding: 18px 0 20px; }
 .js .elrow { cursor: pointer; }
@@ -577,12 +586,13 @@ h2 + .kv { margin-top: 28px; }
 
 /* ---------- motion: the resting state is the finished state ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-fig .ld-d { stroke-dasharray: 1; animation: draw .7s ease-out backwards; }
+  /* the dash pattern exists only while the line is drawn in; at rest the path has none */
+  .hero-fig .ld-d { animation: draw .7s ease-out backwards; }
   .hero-fig .ld-microbe .ld-d { animation-delay: .15s; }
   .hero-fig .ld-water .ld-d { animation-delay: .3s; }
   .hero-fig .ld-disease .ld-d { animation-delay: .45s; }
   .hero-fig .ld-data .ld-d { animation-delay: .6s; }
-  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -608,8 +618,8 @@ h2 + .kv { margin-top: 28px; }
   .sec-head, .sys-grid, .co-grid, .ask-grid, .mon-foot, .ph-grid, .two, .ps-grid, .det, .det:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .mon-foot > p:last-child { justify-self: start; }
   .ph-grid { align-items: start; }
-  .sys-grid > .pane { top: var(--hd); z-index: 5; margin: 0 calc(var(--gut) * -1); border-left: 0; border-right: 0; }
-  .sys-grid > .pane > .dwg { aspect-ratio: 16 / 10; }
+  .sys-grid > .pane { position: sticky; top: var(--hd); z-index: 5; margin: 0 calc(var(--gut) * -1); border-left: 0; border-right: 0; }
+  .sys-grid > .pane > .dwg { position: static; height: auto; aspect-ratio: 16 / 10; }
   .det:nth-child(even) .pane { order: 0; }
   .wrow { grid-template-columns: 190px repeat(7, minmax(0, 1fr)); }
 }
@@ -668,6 +678,8 @@ h2 + .kv { margin-top: 28px; }
   .kv:not(.spec) dt { border-bottom: 0; padding-bottom: 0; line-height: 1.5; }
   .kv:not(.spec) dd { padding-top: 2px; }
   .gnb-cta { padding: 0 12px; font-size: 14px; }
+  .cta-l { display: none; }
+  .cta-s { display: inline; }
 }
 @media print {
   .gnb, .mobile-menu, .footer nav, .menu-b { display: none !important; }

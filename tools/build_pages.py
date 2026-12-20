@@ -29,6 +29,7 @@ data-al-ko/-en (aria-label), data-title-ko/-en on <html> (document title).
 """
 import hashlib
 import os
+import re
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -81,6 +82,7 @@ ADOPT_HREF = "contact.html?" + urllib.parse.urlencode({"type": "도입 상담"})
 PRODUCT_HREF = "contact.html?" + urllib.parse.urlencode({"type": "제품 · 구매"})
 CAREERS_HREF = "contact.html?" + urllib.parse.urlencode({"type": "채용"})
 IR_HREF = "contact.html?" + urllib.parse.urlencode({"type": "투자 · IR"})
+OTHER_HREF = "contact.html?" + urllib.parse.urlencode({"type": "기타"})
 
 # header: five items + KO/EN + the one orange action
 NAV = [
@@ -96,7 +98,7 @@ NAV_MORE = [
     ("careers.html", "채용", "Careers"),
     ("contact.html", "문의", "Contact"),
 ]
-CTA_KO, CTA_EN = "도입 상담", "Adoption inquiry"
+CTA_KO, CTA_EN = "도입 상담", "Request a consultation"
 
 
 def head(title, title_en, desc):
@@ -138,7 +140,8 @@ def header(active):
         + links +
         "      </nav>\n"
         f"      {_lang_group()}\n"
-        f'      <a class="btn btn-sm gnb-cta" href="{ADOPT_HREF}">{t(CTA_KO, CTA_EN)}</a>\n'
+        f'      <a class="btn btn-sm gnb-cta" href="{ADOPT_HREF}"><span class="t-ko">{CTA_KO}</span>'
+        f'<span class="t-en"><span class="cta-l">{CTA_EN}</span><span class="cta-s" aria-hidden="true">Consultation</span></span></a>\n'
         f'      <button class="menu-b" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileMenu" {al("메뉴 열기", "Open menu")}>'
         '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="m-open" d="M3 6h14M3 10h14M3 14h14"/><path class="m-close" d="M5 5l10 10M15 5L5 15"/></svg></button>\n'
         "    </div>\n"
@@ -250,7 +253,7 @@ ELEMENTS = [
          meta=[],
          spec=[("공급", "Supplied", "흰다리새우용 프리미엄 사료", "Premium feed for whiteleg shrimp")]),
     dict(key="microbe", no="02", ko="미생물", en="Microbes",
-         cko="복합 유용미생물 6종", cen="A blend of six beneficial strains",
+         cko="복합 유용미생물 6종", cen="Six beneficial strains",
          tko="복합 유용미생물 6종", ten="Six-strain blend",
          sko="바실러스, 락토바실러스 등 유용미생물 6종을 조합해 사육수 수질을 개선하고 유해균을 억제합니다.",
          sen="A blend of six beneficial strains, including Bacillus and Lactobacillus, improves the rearing water and suppresses harmful bacteria.",
@@ -321,10 +324,10 @@ NEWS = [
 
 # credentials — listed once in full (ir.html#credentials)
 CREDENTIALS = [
-    ("TIPS 선정", "TIPS program"), ("기업부설연구소", "Corporate R&amp;D lab"), ("벤처기업확인", "Venture-firm certification"),
-    ("전남 청년기업 인증", "Jeonnam youth enterprise"), ("순천대 강소지역기업", "Suncheon Nat'l Univ. regional enterprise"),
-    ("청창사 ‘우수’ 졸업", "Youth Startup Academy, ‘excellent’ graduate"), ("Shrimp365 상표", "Shrimp365 trademark"),
-    ("아쿠아포닉스 특허", "Aquaponics patent"), ("복합 유용미생물 특허 출원 중", "Probiotic patents pending"),
+    ("TIPS 선정", "Selected for TIPS"), ("기업부설연구소", "Corporate R&amp;D lab"), ("벤처기업확인", "Venture-firm certification"),
+    ("전남 청년기업 인증", "Jeonnam youth enterprise certification"), ("순천대 강소지역기업", "Suncheon National University small-but-strong regional enterprise"),
+    ("청창사 ‘우수’ 졸업", "Cheongchangsa ‘Excellent’ graduate"), ("Shrimp365 상표", "Shrimp365 trademark"),
+    ("아쿠아포닉스 특허", "Aquaponics patent"), ("복합 유용미생물 특허 출원 중", "Probiotic blend patent pending"),
 ]
 
 # From the company's IR material; both languages carry the same facts.
@@ -782,13 +785,13 @@ def dia_sumshell(alt_id):
 
 def dia_shrimp365(alt_id):
     side = "".join(_svg_t(18, y, ko, en, "k" if i == 0 else "") for i, (y, ko, en) in enumerate(
-        [(54, "수조", "Tank"), (80, "수질", "Water"), (100, "생육", "Growth"), (120, "검사", "Tests"), (140, "리포트", "Reports")]))
+        [(52, "수조", "Tank"), (83, "수질", "Water"), (109, "생육", "Growth"), (135, "검사", "Tests"), (161, "리포트", "Reports")]))
     return (f'<svg viewBox="0 0 420 200" role="img" aria-labelledby="{alt_id}" focusable="false">'
             '<rect class="ln f" x="8" y="8" width="404" height="160" rx="5"/>'
             '<path class="ln" d="M8 30h404M92 30v138"/>'
             '<circle class="ln thin" cx="20" cy="19" r="3"/><circle class="ln thin" cx="31" cy="19" r="3"/>'
             '<text x="50" y="23.5">Shrimp365</text>'
-            + side + '<path class="ln" d="M18 61h60"/>'
+            + side + '<path class="ln" d="M18 62h60"/>'
             + '<rect class="ln thin" x="104" y="40" width="94" height="42" rx="2"/><rect class="ln thin" x="206" y="40" width="94" height="42" rx="2"/>'
               '<rect class="ln thin" x="308" y="40" width="94" height="42" rx="2"/>'
             + _svg_t(112, 56, "수온", "Temp.") + '<text x="214" y="56">pH</text>' + _svg_t(316, 56, "용존산소", "DO")
@@ -941,7 +944,7 @@ def contact_form(home=False):
         </form>
         <div class="form-sent" tabindex="-1" hidden>
           <h3>{t('문의가 접수되었습니다', 'Your inquiry has been received')}</h3>
-          <p>{t('담당자가 확인한 뒤 적어 주신 이메일로 연락드리겠습니다.', 'Our team will review it and reply to the email address you gave.')}</p>
+          <p>{t('보내신 문의가 컬리버에 전달되었습니다.', 'Your message has been sent to CULIVER.')}</p>
           <button class="tlink" type="button" data-form-reset>{t('새 문의 작성', 'Write another inquiry')}</button>
         </div>
       </div>
@@ -1010,15 +1013,16 @@ def _el_rows():
             meta = '            <p class="meta">' + "".join(
                 f'<span>{t(lk, le)}<b>{t(vk, ve) if vk != ve else vk}</b></span>' for lk, le, vk, ve in e["meta"]) + "</p>\n"
         out += f"""          <div class="elrow" data-el="{e['key']}">
-            <h3><button type="button" class="elbtn" aria-pressed="false" aria-controls="pane"><span class="n">{e['no']}</span><span class="nm">{t(e['ko'], e['en'])}</span><small>{t(e['tko'], e['ten'])}</small></button></h3>
+            <h3><button type="button" class="elbtn" aria-pressed="{'true' if e['key'] == REST else 'false'}" aria-controls="pane"><span class="n">{e['no']}</span><span class="nm">{t(e['ko'], e['en'])}</span><small>{t(e['tko'], e['ten'])}</small></button></h3>
             <p>{t(e['sko'], e['sen'])}</p>
 {meta}          </div>
 """
     return out
 
 
-_pane_caps = (f'<span data-cap="all"><b>{t("전체", "Whole tank")}</b>{t("개념도 · 축척 없음", "Concept drawing · not to scale")}</span>'
-              + "".join(f'<span data-cap="{e["key"]}" hidden><b>{e["no"]} {t(e["ko"], e["en"])}</b>{t("확대 · 개념도", "Detail · concept drawing")}</span>'
+REST = "water"  # the explorer's resting state: 03 수질, already zoomed (no JS needed)
+_pane_caps = (f'<span data-cap="all" hidden><b>{t("전체", "Whole tank")}</b>{t("개념도 · 축척 없음", "Concept drawing · not to scale")}</span>'
+              + "".join(f'<span data-cap="{e["key"]}"{"" if e["key"] == REST else " hidden"}><b>{e["no"]} {t(e["ko"], e["en"])}</b>{t("확대 · 개념도", "Detail · concept drawing")}</span>'
                         for e in ELEMENTS))
 _vb_attrs = f' id="zoomSvg" data-vb-all="{VB_ALL}"' + "".join(f' data-vb-{k}="{v}"' for k, v in VB.items())
 
@@ -1027,11 +1031,11 @@ home = f"""  <section class="hero" id="top">
       <div class="hero-grid">
         <div class="hero-copy">
           <p class="lab">{t('흰다리새우 육상 양식 통합 솔루션', 'Integrated solution for land-based whiteleg shrimp farming')}</p>
-          <h1>{t('흰다리새우 육상 양식에 필요한 다섯 가지를 한&nbsp;회사가 공급합니다', 'One company supplies the five things <span class="nb">land-based</span> whiteleg shrimp farming needs')}</h1>
+          <h1>{t('흰다리새우 육상 양식에 필요한 다섯 가지를 한&nbsp;회사가 공급합니다', 'One company supplies the five things <span class="nb">land<span class="hy">-</span>based</span> whiteleg shrimp farming needs')}</h1>
           <p class="hero-lead">{t('컬리버는 사료, 미생물제제, 수질 관리, 질병 검사, 데이터 플랫폼을 함께 공급합니다. 도면에서 수조의 어느 자리에 무엇이 들어가는지 볼 수 있습니다.',
                                   'CULIVER supplies feed, a microbial agent, water-quality management, disease testing and a data platform together. The drawing shows what goes where in the tank.')}</p>
           <div class="hero-act">
-            <a class="btn" href="#consult">{t('도입 상담', 'Adoption inquiry')} {ARROW}</a>
+            <a class="btn" href="#consult">{t(CTA_KO, CTA_EN)} {ARROW}</a>
             <a class="tlink" href="#products">{t('제품 세 가지 보기', 'See the three products')}</a>
           </div>
         </div>
@@ -1044,8 +1048,8 @@ home = f"""  <section class="hero" id="top">
 {sec_head('수조 하나에 <b>다섯 가지</b>가 함께 들어갑니다', '<b>Five things</b> go into one tank together',
           '항목을 누르면 같은 도면에서 그 부분을 확대해 보여 줍니다. 다섯 가지 모두 컬리버가 공급합니다.',
           'Select an item to zoom into that part of the same drawing. CULIVER supplies all five.')}      <div class="sys-grid">
-        <div class="pane" id="pane" data-active="all">
-          {tank_use(labelled_by="paneCap", attrs=_vb_attrs)}
+        <div class="pane" id="pane" data-active="{REST}">
+          {tank_use(vb=VB[REST], labelled_by="paneCap", attrs=_vb_attrs)}
           <p class="pane-cap lab" id="paneCap" aria-live="polite">{_pane_caps}</p>
           <button class="pane-all" type="button" id="paneAll" hidden>{t('전체 보기', 'Whole tank')}</button>
         </div>
@@ -1071,9 +1075,9 @@ home = f"""  <section class="hero" id="top">
   <section class="sec deep" id="monitoring">
     <div class="wrap">
 {sec_head('매일 세 번 재고, <b>매주 한 번</b> 검사합니다', 'Measured three times a day, <b>tested once a week</b>',
-          '수질 측정과 PCR 검사는 횟수를 정해 두고 합니다. 결과는 Shrimp365에서 관리하고 주간 리포트로 정리합니다.',
-          'Water measurement and PCR testing follow a set frequency. Results are managed on Shrimp365 and summarized in a weekly report.')}{week_chart()}      <div class="mon-foot">
-        <p class="flow"><span>{t('측정 · 검사', 'Measure · test')}</span>{ARROW}<span>{t('Shrimp365 기록', 'Record on Shrimp365')}</span>{ARROW}<span>{t('주간 리포트', 'Weekly report')}</span>{ARROW}<span>{t('문제 조기 파악', 'Problems found early')}</span></p>
+          '수질 측정과 PCR 검사는 횟수를 정해 두고 합니다. 수질·생육 데이터는 Shrimp365에서 관리하고, 주간 리포트로 문제를 조기에 파악합니다.',
+          'Water measurement and PCR testing follow a set frequency. Water and growth data are managed on Shrimp365, and weekly reports catch problems early.')}{week_chart()}      <div class="mon-foot">
+        <p class="flow"><span>{t('수질 측정', 'Water measurement')}</span>{ARROW}<span>Shrimp365</span>{ARROW}<span>{t('주간 리포트', 'Weekly report')}</span>{ARROW}<span>{t('문제 조기 파악', 'Problems found early')}</span></p>
         <p><a class="tlink" href="business.html#cycle">{t('측정 · 검사 주기 자세히 보기', 'More on the measurement and test schedule')}</a></p>
       </div>
     </div>
@@ -1121,8 +1125,8 @@ home = f"""  <section class="hero" id="top">
       <div class="ask-grid">
         <div>
           <h2>{t('우리 양식장에도 쓸 수 있는지 <b>물어보세요</b>', 'Ask whether it would work <b>on your farm</b>')}</h2>
-          <p class="lead">{t('도입 절차, 일정, 비용은 문의 주시면 안내해 드립니다. 아래 내용을 함께 적어 주시면 상황을 파악하는 데 도움이 됩니다.',
-                             'Ask us, and we will explain the adoption steps, schedule and cost. Including the details below helps us understand your situation.')}</p>
+          <p class="lead">{t('도입 절차, 일정, 비용은 이 문의 폼으로 물어보실 수 있습니다. 아래 내용을 함께 적어 주시면 문의 내용이 분명해집니다.',
+                             'You can ask about the adoption steps, schedule and cost through this form. Including the details below makes your question clearer.')}</p>
           <ol class="ask-list">
             <li><span>1</span>{t('양식장 위치와 수조 규모', 'Where the farm is and how large the tanks are')}</li>
             <li><span>2</span>{t('지금 겪고 있는 문제 (폐사, 수질, 질병 등)', 'Problems you have now (mortality, water quality, disease, etc.)')}</li>
@@ -1174,7 +1178,7 @@ business = (
               "Premium feed, complex probiotics, early disease diagnosis and data-based water management in one system.",
               index=[("#problem", "솔루션 개요", "Overview"), ("#elements", "다섯 가지 요소", "Five elements"),
                      ("#cycle", "측정 · 검사 주기", "Measurement and test schedule"), ("#results", "수치", "Figures"),
-                     ("#adoption", "도입 문의", "Adoption inquiry")])
+                     ("#adoption", "도입 문의", "Asking about adoption")])
     + f"""  <section id="problem" class="sec">
     <div class="wrap">
       <div class="two">
@@ -1212,8 +1216,8 @@ business = (
   <section id="cycle" class="sec band">
     <div class="wrap">
 {sec_head('측정과 검사는 정해진 주기로 합니다', 'Measurement and testing follow a set schedule',
-          '수질은 매일 3회 측정하고, PCR 검사는 주 1회 합니다. 수질·생육 데이터는 Shrimp365에서 관리하고 주간 리포트로 정리합니다.',
-          'Water is measured three times a day and the PCR test is run weekly. Water and growth data are managed on Shrimp365 and summarized in a weekly report.')}{week_chart()}    </div>
+          '수질은 매일 3회 측정하고, PCR 검사는 주 1회 합니다. 수질·생육 데이터는 Shrimp365에서 관리하고, 주간 리포트로 문제를 조기에 파악합니다.',
+          'Water is measured three times a day and the PCR test is run weekly. Water and growth data are managed on Shrimp365, and weekly reports catch problems early.')}{week_chart()}    </div>
   </section>
 
   <section id="results" class="sec">
@@ -1240,7 +1244,7 @@ business = (
 
 """
     + ask("adoption", "도입 절차는 어떻게 되나", "How does adoption work?",
-          "도입 절차, 일정, 비용은 문의 주시면 안내해 드립니다.", "Ask us, and we will explain the adoption steps, schedule and cost.",
+          "도입 절차, 일정, 비용은 문의 폼으로 물어보실 수 있습니다.", "You can ask about the adoption steps, schedule and cost through the inquiry form.",
           ADOPT_HREF, "도입 상담 문의", "Ask about adoption")
 )
 write("business.html", business, active="business.html", tank=True)
@@ -1298,8 +1302,8 @@ products = (
           <p class="after"><a class="tlink" href="business.html#elements">{t('다섯 가지 요소 보기', 'See the five elements')}</a></p>
         </div>
         <figure class="layout fit-fig">
-          <p class="sr-only" id="fitAlt">{t('수조 개념도. 미생물제제 통과 투입 호스, 수질 측정기, 데이터 화면을 진한 선으로, 나머지는 옅은 선으로 그렸습니다.',
-                                           'Concept drawing of the tank. The microbial-agent drum and hose, the water-quality sensor and the data screen are in dark lines; the rest is faint.')}</p>
+          <p class="sr-only" id="fitAlt">{t('수조 개념도. 미생물(02), 수질(03), 데이터(05) 요소를 진한 선으로, 나머지는 옅은 선으로 그렸습니다.',
+                                           'Concept drawing of the tank. The microbe (02), water (03) and data (05) elements are in dark lines; the rest is faint.')}</p>
           <div class="stage fit">{tank_use(labelled_by="fitAlt")}</div>
           <figcaption><p class="lab">{t('개념도 · 축척 없음', 'Concept drawing · not to scale')}</p></figcaption>
         </figure>
@@ -1309,8 +1313,8 @@ products = (
 
 """
     + ask("buy", "제품은 어떻게 구매하나", "How to buy",
-          "규격, 사용량, 가격, 구매 방법은 홈페이지에 공개하지 않고 있습니다. 문의 폼으로 남겨 주시면 안내해 드립니다.",
-          "Specifications, dosage, pricing and how to order are not published on this site. Send us a message through the inquiry form and we will explain.",
+          "규격, 사용량, 가격, 구매 방법은 문의 폼으로 물어보실 수 있습니다.",
+          "You can ask about specifications, dosage, pricing and how to order through the inquiry form.",
           PRODUCT_HREF, "제품 · 구매 문의", "Product inquiry", band=False)
 )
 write("products.html", products, active="products.html", tank=True)
@@ -1328,7 +1332,7 @@ about = (
               "컬리버를 소개합니다", "About CULIVER",
               "흰다리새우 육상 양식 통합 솔루션 기업. 2024년 설립, 본사 전남 순천.",
               "An integrated-solution company for land-based whiteleg shrimp farming. Founded in 2024, headquartered in Suncheon, Jeonnam.",
-              index=[("#company", "어떤 회사인가", "What CULIVER does"), ("#how", "일하는 방식", "How we work"),
+              index=[("#company", "어떤 회사인가", "What CULIVER does"),
                      ("#history", "연혁", "History"), ("#overview", "회사 개요", "At a glance")])
     + f"""  <section id="company" class="sec">
     <div class="wrap">
@@ -1341,19 +1345,6 @@ about = (
                 'Premium feed, a 6-strain probiotic blend, PCR-based early disease diagnosis and the Shrimp365 data platform turn farming by feel into a data-based standard process.')}</p>
           <p class="after"><a class="tlink" href="business.html">{t('솔루션 보기', 'See the solution')}</a></p>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="how" class="sec sec-top">
-    <div class="wrap">
-      <div class="two two-text">
-        <h2>{t('일하는 방식', 'How we work')}</h2>
-        <ol class="nrows">
-          <li><span class="n">01</span><div><h3>{t('현장에서 확인합니다', 'We check it on the farm')}</h3><p>{t('양식장에서 직접 측정하고 확인한 결과를 기준으로 일합니다.', 'We work from what we have measured and seen on the farm ourselves.')}</p></div></li>
-          <li><span class="n">02</span><div><h3>{t('기록으로 판단합니다', 'We decide from records')}</h3><p>{t('수질, 생육, 검사 결과를 기록하고 그 값을 보고 판단합니다.', 'We record water quality, growth and test results, and decide from those values.')}</p></div></li>
-          <li><span class="n">03</span><div><h3>{t('절차를 표준으로 만듭니다', 'We turn practice into a standard')}</h3><p>{t('사료, 미생물, 수질, 질병 관리를 정해진 절차로 만듭니다.', 'We turn feed, microbe, water and disease care into set procedures.')}</p></div></li>
-        </ol>
       </div>
     </div>
   </section>
@@ -1438,7 +1429,7 @@ sustain = (
           <ul class="hl">
             <li>{t('지속가능경영 보고서', 'Sustainability report')} <span>{t('준비 중', 'Coming soon')}</span></li>
           </ul>
-          <p class="after"><a class="tlink" href="contact.html">{t('문의하기', 'Contact us')}</a></p>
+          <p class="after"><a class="tlink" href="{OTHER_HREF}">{t('문의하기', 'Contact us')}</a></p>
         </div>
       </div>
     </div>
@@ -1547,7 +1538,7 @@ careers = (
     page_hero("채용", "Careers", "채용", "Careers",
               "현재 진행 중인 채용 공고는 없습니다. 채용 문의는 문의 폼으로 받습니다.",
               "There are no open postings right now. Hiring inquiries go through the inquiry form.",
-              index=[("#roles", "채용 공고", "Open positions"), ("#talent", "이런 분을 찾습니다", "Who we look for"), ("#process", "채용 절차", "Hiring process")])
+              index=[("#roles", "채용 공고", "Open positions"), ("#process", "채용 절차", "Hiring process")])
     + f"""  <section id="roles" class="sec">
     <div class="wrap">
       <div class="two two-text">
@@ -1557,19 +1548,6 @@ careers = (
           <p>{t('채용 관련 문의는 문의 폼에서 유형을 ‘채용’으로 선택해 남겨 주세요.', 'For hiring questions, choose ‘Careers’ as the inquiry type on the inquiry form.')}</p>
           <a class="btn" href="{CAREERS_HREF}">{t('채용 문의하기', 'Ask about hiring')} {ARROW}</a>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="talent" class="sec sec-top">
-    <div class="wrap">
-      <div class="two two-text">
-        <h2>{t('이런 분을 찾습니다', 'Who we look for')}</h2>
-        <ol class="nrows">
-          <li><span class="n">01</span><div><h3>{t('현장을 아는 사람', 'Grounded in the field')}</h3><p>{t('데이터와 현장을 함께 보고, 실제 생산에서 생기는 문제를 해결하는 사람.', 'Someone who reads both the data and the farm, and solves problems that come up in real production.')}</p></div></li>
-          <li><span class="n">02</span><div><h3>{t('기록하는 사람', 'Someone who keeps records')}</h3><p>{t('측정하고 기록한 값으로 판단하고, 그 과정을 동료와 나누는 사람.', 'Someone who decides from measured, recorded values and shares that process with colleagues.')}</p></div></li>
-          <li><span class="n">03</span><div><h3>{t('함께 자라는 사람', 'Someone who grows with others')}</h3><p>{t('동료와 양식 현장과 함께 성장하는 것을 즐기는 사람.', 'Someone who enjoys growing together with colleagues and the farms.')}</p></div></li>
-        </ol>
       </div>
     </div>
   </section>
@@ -1613,7 +1591,7 @@ contact = (
     <div class="wrap">
       <div class="two two-text">
         <h2>{t('오시는 길', 'Where we are')}</h2>
-        <p class="lead">{t('전남 순천시 · 상세 주소와 지도는 준비 중입니다. 방문 전에 문의 폼으로 연락해 주세요.', 'Suncheon, Jeonnam · Full address and map coming soon. Please contact us through the form before visiting.')}</p>
+        <p class="lead">{t('전남 순천시 · 상세 주소와 지도는 준비 중입니다.', 'Suncheon, Jeonnam · Full address and map coming soon.')}</p>
       </div>
     </div>
   </section>
@@ -1663,5 +1641,23 @@ for i, n in enumerate(NEWS):
     with open(os.path.join(ROOT, f"{stub_id}.html"), "w", encoding="utf-8") as f:
         f.write(stub_html)
     print("wrote", f"{stub_id}.html", f"({len(stub_html)} bytes, redirect stub)")
+
+
+# admin.html is hand-written, but its stylesheet and script sit under
+# /assets/ (cached as immutable for a year), so their URLs get the same
+# content hash here. Nothing else in the file is touched.
+_admin_path = os.path.join(ROOT, "admin.html")
+with open(_admin_path, encoding="utf-8") as f:
+    _admin = f.read()
+_admin_new = _admin
+for _a in ("assets/css/admin.css", "assets/js/admin.js"):
+    _admin_new, _n = re.subn(r'(["\'])' + re.escape(_a) + r'(?:\?v=[0-9a-f]+)?\1',
+                             lambda m, _a=_a: m.group(1) + asset(_a) + m.group(1), _admin_new)
+    if _n != 1:
+        raise SystemExit(f"admin.html: expected one reference to {_a}, found {_n}")
+if _admin_new != _admin:
+    with open(_admin_path, "w", encoding="utf-8") as f:
+        f.write(_admin_new)
+    print("updated asset hashes in admin.html")
 
 print("done.")

@@ -66,7 +66,8 @@
   function setupMenu() {
     var menu = $('#mobileMenu'), btn = $('#menuBtn');
     if (!menu || !btn) return;
-    var outside = $all('main, footer');
+    var outside = $all('.skip, main, footer');
+    var header = $('#gnb');
 
     function setOpen(open) {
       menu.hidden = !open;
@@ -83,7 +84,16 @@
     btn.addEventListener('click', function () { setOpen(!isOpen()); });
     $all('a', menu).forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
     document.addEventListener('keydown', function (e) {
-      if ((e.key === 'Escape' || e.key === 'Esc') && isOpen()) { setOpen(false); btn.focus(); }
+      if (!isOpen()) return;
+      if (e.key === 'Escape' || e.key === 'Esc') { setOpen(false); btn.focus(); return; }
+      if (e.key !== 'Tab') return;
+      // Tab stays inside the header and the open panel
+      var items = $all('a[href], button:not([disabled])', header).concat($all('a[href], button:not([disabled])', menu))
+        .filter(function (el) { return el.offsetWidth > 0 || el.offsetHeight > 0; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || items.indexOf(at) === -1)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || items.indexOf(at) === -1)) { e.preventDefault(); first.focus(); }
     });
     if (window.matchMedia) {
       var mq = window.matchMedia('(min-width: 961px)');
@@ -118,6 +128,9 @@
       var target = $('#elements');
       if (selectElement) selectElement(k);
       if (target) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+      // focus follows to the matching row, so the next Tab continues from there
+      var rowBtn = $('#els .elrow[data-el="' + k + '"] .elbtn');
+      if (rowBtn) { try { rowBtn.focus({ preventScroll: true }); } catch (e) { rowBtn.focus(); } }
     }
 
     // one unhurried pass through the five callouts, then rest on the first
@@ -152,7 +165,8 @@
     var pane = $('#pane'), svg = $('#zoomSvg'), rows = $all('#els .elrow'), allBtn = $('#paneAll');
     if (!pane || !svg || !rows.length) return;
     var caps = $all('[data-cap]', pane);
-    var cur = parseBox(svg.getAttribute('data-vb-all')), raf = 0;
+    var cur = parseBox(svg.getAttribute('viewBox')), raf = 0;
+    if (allBtn) allBtn.hidden = pane.getAttribute('data-active') === 'all';
 
     function parseBox(s) { return String(s || '').split(/\s+/).map(Number); }
     function animate(to) {
@@ -180,29 +194,16 @@
       caps.forEach(function (c) { c.hidden = c.getAttribute('data-cap') !== k; });
       if (allBtn) allBtn.hidden = k === 'all';
     }
-    var userChose = false;
-    selectElement = function (k) { userChose = true; select(k); };
+    selectElement = select;
 
     rows.forEach(function (r) {
       var k = r.getAttribute('data-el'), b = $('.elbtn', r);
       r.addEventListener('click', function (e) {
         if (e.target.closest && e.target.closest('a')) return;
-        userChose = true;
         select(b && b.getAttribute('aria-pressed') === 'true' ? 'all' : k);
       });
     });
-    if (allBtn) allBtn.addEventListener('click', function () { userChose = true; select('all'); });
-    // when the section first comes into view, show the first detail once
-    if ('IntersectionObserver' in window && !reduceMotion) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (!en.isIntersecting) return;
-          io.disconnect();
-          if (!userChose && pane.getAttribute('data-active') === 'all') select(KEYS[0]);
-        });
-      }, { threshold: .5 });
-      io.observe(pane);
-    }
+    if (allBtn) allBtn.addEventListener('click', function () { select('all'); });
   }
 
   /* ---------------------------------------------- NEWSROOM (dynamic list + filter) */
@@ -369,7 +370,9 @@
       : '<span class="disabled">' + pair('다음 글', 'Next') + ' →</span>';
     // `biz` comes from a fixed theme enum on the server; only the one
     // known page gets a link, anything else falls back to the newsroom
-    var related = n.biz === 'business.html'
+    var related = n.tagKo === '채용'
+      ? '<li><a href="careers.html"><span class="ntag">' + pair('채용', 'Careers') + '</span><strong>' + pair('채용 페이지 보기', 'See the careers page') + '</strong>' + ARROW + '</a></li>'
+      : n.biz === 'business.html'
       ? '<li><a href="business.html"><span class="ntag">' + pair('솔루션', 'Solution') + '</span><strong>' + pair('흰다리새우 육상 양식 통합 솔루션 보기', 'See the integrated solution for land-based shrimp farming') + '</strong>' + ARROW + '</a></li>'
       : '<li><a href="newsroom.html"><span class="ntag">' + pair('뉴스룸', 'Newsroom') + '</span><strong>' + pair('다른 소식 보기', 'See other news') + '</strong>' + ARROW + '</a></li>';
 
@@ -461,10 +464,10 @@
         if (!input) return;
         if (key) {
           input.setAttribute('aria-invalid', 'true');
-          if (box) { box.textContent = MSG[key][lang()]; box.hidden = false; }
+          if (box) { box.setAttribute('data-key', key); box.textContent = MSG[key][lang()]; box.hidden = false; }
         } else {
           input.removeAttribute('aria-invalid');
-          if (box) { box.textContent = ''; box.hidden = true; }
+          if (box) { box.removeAttribute('data-key'); box.textContent = ''; box.hidden = true; }
         }
       }
       function validate() {
@@ -483,11 +486,19 @@
       });
 
       var submitHtml = submit ? submit.innerHTML : '';
-      function setError(msg) {
+      var errorFor = null; // function (lang) -> text, so a language switch can repaint it
+      function setError(fn) {
+        errorFor = fn || null;
         if (!errBox) return;
-        errBox.textContent = msg || '';
-        errBox.hidden = !msg;
+        errBox.textContent = errorFor ? errorFor(lang()) : '';
+        errBox.hidden = !errorFor;
       }
+      langListeners.push(function (l) {
+        $all('.fld-err[data-key]', form).forEach(function (box) {
+          box.textContent = MSG[box.getAttribute('data-key')][l];
+        });
+        if (errorFor && errBox) errBox.textContent = errorFor(l);
+      });
       function setBusy(busy) {
         if (!submit) return;
         submit.disabled = busy;
@@ -496,9 +507,9 @@
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        setError('');
+        setError(null);
         if (!validate()) return;
-        var l = lang();
+        var l = lang(), failed = false;
         var message = form.message.value;
         // the API has no "farm" field: an optional 양식장 정보 line goes
         // at the top of the message
@@ -528,12 +539,16 @@
             form.hidden = true;
             if (sent) { sent.hidden = false; sent.focus(); }
           } else {
-            setError(sendFailureMessage(res, l));
+            failed = true;
+            setError(function (cl) { return sendFailureMessage(res, cl); });
           }
         }).catch(function () {
-          setError(MSG.network[l]);
+          failed = true;
+          setError(function (cl) { return MSG.network[cl]; });
         }).then(function () {
           setBusy(false);
+          // the disabled button dropped focus; put it back so the keyboard is not sent to the top
+          if (failed && submit) submit.focus();
         });
       });
 
@@ -541,7 +556,7 @@
       if (reset) reset.addEventListener('click', function () {
         if (sent) sent.hidden = true;
         form.hidden = false;
-        setError('');
+        setError(null);
         form.reset();
         prefillFromQuery(form);
         updateCounter();

@@ -11,7 +11,7 @@
 
 - **수조 개념도**: 홈 첫 화면의 중심 그림입니다. `tools/build_pages.py`의 `tank_symbol()`이 좌표 계산으로 그리는 등각 투영 SVG 하나를 페이지마다 `<symbol id="tank">`로 한 번 넣고 `<use>`로 불러 씁니다(홈 첫 화면 · 홈의 확대 보기 · 솔루션 페이지의 배치도와 상세 다섯 장 · 제품 페이지의 요소 표시). 도면 안에는 글자가 없고, 번호·이름·라벨은 모두 HTML로 위에 얹기 때문에 화면 폭과 관계없이 글자 크기가 유지되고 한/영 전환이 됩니다. 강조색은 CSS 변수(`--s-feed` 등)가 `<use>` 안으로 상속되는 방식으로 바꿉니다.
 - **색**: 종이 `#F4F2EC`, 띠 종이 `#EAE7DD`, 잉크 `#0F4C55`, 본문 `#102E33`, 보조 `#4A6266`, 물 `#D3E5E2`, 어두운 띠 `#0C3A41`. 강조색은 `#C2410C` 하나이고(어두운 띠 위에서는 `#FF9457`) 활성 번호, 핵심 수치, 실행 버튼에만 씁니다. 종이 위 작은 글자에는 대비를 맞춘 `#A63A0B`(`--accent-text`)를 씁니다.
-- **글꼴**: 제목 Gothic A1 300(소제목·라벨 500), 본문 Pretendard, 수치·로고 Archivo, 번호·날짜 IBM Plex Mono. Gothic A1 · Archivo · IBM Plex Mono는 Google Fonts, Pretendard는 jsDelivr에서 `font-display: swap`으로 불러옵니다.
+- **글꼴**: 제목 Gothic A1 300(제목 안에서 강조할 낱말과 소제목·라벨은 500), 본문 Pretendard, 수치·로고 Archivo, 번호·날짜 IBM Plex Mono. Gothic A1 · Archivo · IBM Plex Mono는 Google Fonts, Pretendard는 jsDelivr에서 `font-display: swap`으로 불러옵니다.
 - **구성 요소**: 카드 대신 가는 선 목록(`.hl`, `.kv`, `.nrows`), 치수선 수치(`.dim`), 도면 틀(`.pane`), 일주일 주기표(`.week`), 연혁 타임라인(`.tl`), 매출 목표 선 도표(`.tg`).
 - 도면과 도표는 개념도입니다. 측정값이나 설비 사양을 나타내지 않으며 화면에 "개념도 · 축척 없음", "예시"라고 적혀 있습니다.
 - 헤더에는 솔루션 · 제품 · 회사소개 · 투자정보 · 뉴스룸, KO/EN, 도입 상담 버튼이 있고, 지속가능경영 · 채용 · 문의는 푸터와 모바일 메뉴에서 갈 수 있습니다.
@@ -38,7 +38,7 @@
 
 `admin.html`을 제외한 모든 HTML은 생성물입니다. 직접 고치지 말고 `tools/build_pages.py`를 수정한 뒤 다시 빌드하세요.
 
-`assets/css/style.css`나 `assets/js/main.js`를 고친 뒤에도 반드시 다시 빌드하세요. `vercel.json`이 `/assets/`를 1년 동안 변하지 않는 파일로 캐시하게 하므로, 생성기가 두 파일의 주소 뒤에 내용 해시(`?v=…`)를 붙여 바뀐 파일을 새 주소로 내보냅니다.
+`assets/css/style.css`나 `assets/js/main.js`를 고친 뒤에도 반드시 다시 빌드하세요. `vercel.json`이 `/assets/`를 1년 동안 변하지 않는 파일로 캐시하게 하므로, 생성기가 두 파일의 주소 뒤에 내용 해시(`?v=…`)를 붙여 바뀐 파일을 새 주소로 내보냅니다. 손으로 쓴 `admin.html`도 같은 이유로 빌드할 때 `assets/css/admin.css`와 `assets/js/admin.js` 두 참조의 `?v=…`만 새 해시로 바뀝니다(나머지 내용은 그대로). `admin.css`나 `admin.js`를 고친 뒤에도 다시 빌드하세요.
 
 ## 구성
 
