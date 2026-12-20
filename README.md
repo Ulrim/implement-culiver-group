@@ -5,11 +5,23 @@
 - 정적 페이지: `tools/build_pages.py` 하나에서 생성 (순수 HTML / CSS / Vanilla JS, 프레임워크 없음)
 - 동적 기능: 뉴스룸(관리자 CRUD)과 문의 폼만 Vercel 서버리스 함수(`api/`)를 사용
 
+## 디자인 — "설계도"
+
+밝은 종이 바탕 위에 선으로 그린 기술 도면처럼 구성했습니다. 사진은 쓰지 않습니다.
+
+- **수조 개념도**: 홈 첫 화면의 중심 그림입니다. `tools/build_pages.py`의 `tank_symbol()`이 좌표 계산으로 그리는 등각 투영 SVG 하나를 페이지마다 `<symbol id="tank">`로 한 번 넣고 `<use>`로 불러 씁니다(홈 첫 화면 · 홈의 확대 보기 · 솔루션 페이지의 배치도와 상세 다섯 장 · 제품 페이지의 요소 표시). 도면 안에는 글자가 없고, 번호·이름·라벨은 모두 HTML로 위에 얹기 때문에 화면 폭과 관계없이 글자 크기가 유지되고 한/영 전환이 됩니다. 강조색은 CSS 변수(`--s-feed` 등)가 `<use>` 안으로 상속되는 방식으로 바꿉니다.
+- **색**: 종이 `#F4F2EC`, 띠 종이 `#EAE7DD`, 잉크 `#0F4C55`, 본문 `#102E33`, 보조 `#4A6266`, 물 `#D3E5E2`, 어두운 띠 `#0C3A41`. 강조색은 `#C2410C` 하나이고(어두운 띠 위에서는 `#FF9457`) 활성 번호, 핵심 수치, 실행 버튼에만 씁니다. 종이 위 작은 글자에는 대비를 맞춘 `#A63A0B`(`--accent-text`)를 씁니다.
+- **글꼴**: 제목 Gothic A1 300(소제목·라벨 500), 본문 Pretendard, 수치·로고 Archivo, 번호·날짜 IBM Plex Mono. Gothic A1 · Archivo · IBM Plex Mono는 Google Fonts, Pretendard는 jsDelivr에서 `font-display: swap`으로 불러옵니다.
+- **구성 요소**: 카드 대신 가는 선 목록(`.hl`, `.kv`, `.nrows`), 치수선 수치(`.dim`), 도면 틀(`.pane`), 일주일 주기표(`.week`), 연혁 타임라인(`.tl`), 매출 목표 선 도표(`.tg`).
+- 도면과 도표는 개념도입니다. 측정값이나 설비 사양을 나타내지 않으며 화면에 "개념도 · 축척 없음", "예시"라고 적혀 있습니다.
+- 헤더에는 솔루션 · 제품 · 회사소개 · 투자정보 · 뉴스룸, KO/EN, 도입 상담 버튼이 있고, 지속가능경영 · 채용 · 문의는 푸터와 모바일 메뉴에서 갈 수 있습니다.
+- JavaScript가 실행되지 않아도 모든 본문이 보입니다(스크롤 등장 효과 없음). `prefers-reduced-motion`이면 도면 확대와 지시선 움직임을 끕니다.
+
 ## 페이지
 
 | 파일 | 내용 |
 |------|------|
-| `index.html` | 홈 |
+| `index.html` | 홈 (수조 개념도, 다섯 요소, 제품, 주기표, 소식, 도입 상담 폼) |
 | `about.html` | 회사소개 |
 | `business.html` | 솔루션 |
 | `products.html` | 제품 |
@@ -19,22 +31,23 @@
 | `news.html` | 뉴스 상세 (`?id=`로 기사 지정) |
 | `news-1.html`, `news-2.html` | 시드 기사 2건의 구 URL 호환용 → `news.html?id=news-N` |
 | `careers.html` | 채용 (현재 게시된 공고 없음 → 문의 폼 연결) |
-| `contact.html` | 문의 (이메일 발송) |
+| `contact.html` | 문의 (이메일 발송, `?type=`으로 문의 유형 미리 선택) |
 | `admin.html` | 뉴스룸 관리자 (직접 작성한 파일, `robots: noindex`) |
 
 리다이렉트(`vercel.json`, 모두 영구): 삭제된 옛 회사 소개·채용 상세 페이지, `news-3.html` ~ `news-6.html` → `/newsroom.html`, `careers-culiver.html` → `/careers.html`.
 
 `admin.html`을 제외한 모든 HTML은 생성물입니다. 직접 고치지 말고 `tools/build_pages.py`를 수정한 뒤 다시 빌드하세요.
 
+`assets/css/style.css`나 `assets/js/main.js`를 고친 뒤에도 반드시 다시 빌드하세요. `vercel.json`이 `/assets/`를 1년 동안 변하지 않는 파일로 캐시하게 하므로, 생성기가 두 파일의 주소 뒤에 내용 해시(`?v=…`)를 붙여 바뀐 파일을 새 주소로 내보냅니다.
+
 ## 구성
 
 ```
-tools/build_pages.py          정적 페이지 생성기 (모든 페이지 문구의 단일 소스)
+tools/build_pages.py          정적 페이지 생성기 (모든 페이지 문구와 수조 도면의 단일 소스)
 tools/generate_data_form.py   content/data-to-fill.xlsx 생성
 tools/generate_copy_sheet.py  content/copy-editing-sheet.xlsx 생성
 assets/css/style.css, js/main.js    공개 사이트 스타일 · 인터랙션 · 뉴스 API 연동
 assets/css/admin.css, js/admin.js   관리자 페이지
-assets/img/                   이미지
 api/contact.js                문의 폼 → Resend 이메일 발송
 api/news/index.js, [id].js    뉴스 CRUD API
 api/admin/login.js, logout.js, me.js, upload.js   관리자 세션 · 이미지 업로드
@@ -73,7 +86,9 @@ Vercel → Project → Settings → Environment Variables. 변경 후에는 재�
 
 ## 문의 폼
 
-`contact.html`이 `/api/contact`로 JSON을 POST하면 `api/contact.js`가 Resend REST API로 메일을 보냅니다(제목: `[컬리버 문의] 유형 · 이름`, 회신 주소는 문의자 이메일). 허니팟(`_gotcha`) 필드와 서버 측 길이 제한·이메일 형식 검증이 있으며, `RESEND_API_KEY` 또는 `CONTACT_TO_EMAIL`이 없으면 메일을 보내지 않고 오류를 반환합니다.
+폼은 두 곳에 있고 구현은 하나입니다(`build_pages.py`의 `contact_form()`, `main.js`의 `setupForm()`). `contact.html`은 이름 · 이메일 · 회사·소속 · 문의 유형 · 내용을 받고, 홈의 도입 상담 폼은 이름 · 이메일 · 양식장 정보(선택) · 내용을 받습니다. 홈 폼의 문의 유형은 `도입 상담`으로 고정되고, 양식장 정보는 API에 해당 필드가 없어 내용 맨 앞에 `[양식장 정보] …` 한 줄로 붙여 보냅니다. 이름 · 이메일 · 내용은 브라우저에서 먼저 확인하고(안내 문구는 현재 언어로 표시) 서버에서 다시 검증합니다.
+
+폼이 `/api/contact`로 JSON을 POST하면 `api/contact.js`가 Resend REST API로 메일을 보냅니다(제목: `[컬리버 문의] 유형 · 이름`, 회신 주소는 문의자 이메일). 허니팟(`_gotcha`) 필드와 서버 측 길이 제한·이메일 형식 검증이 있으며, `RESEND_API_KEY` 또는 `CONTACT_TO_EMAIL`이 없으면 메일을 보내지 않고 오류를 반환합니다.
 
 ## 뉴스룸 관리자
 
@@ -85,7 +100,7 @@ Vercel → Project → Settings → Environment Variables. 변경 후에는 재�
 - **이미지**: jpg/png/webp/gif를 올리면 브라우저에서 리사이즈해 JPG로 Blob에 저장합니다. URL 직접 입력도 가능합니다.
 - 기사는 KV의 키 하나(`news:list`)에 JSON 배열로 저장됩니다.
 - **시드 · 마이그레이션**: `api/_lib/news-store.js`의 `SEED`(회사 자료에 있던 컬리버 기사 2건, `news-1`·`news-2`)가 기본 기사입니다. 저장소에 시드 버전 표시(`news:seed-version`)가 없거나 `SEED_VERSION`보다 낮으면, 첫 조회 때 한 번만 예전 시드 기사(id `news-1` ~ `news-6`)를 지우고 현재 시드를 넣습니다. 관리자가 작성한 기사는 그대로 둡니다. 이후에는 다시 실행되지 않으므로 시드 기사를 관리자 화면에서 고치거나 지워도 되살아나지 않습니다.
-- 사진이 없는 기사는 분류·날짜를 보여주는 패널로 표시됩니다.
+- 목록(뉴스룸, 홈)은 사진 없이 날짜 · 분류 · 제목 행으로 표시됩니다. 기사에 사진이 있으면 상세 화면의 제목 아래에 나옵니다. 파일명만 적힌 사진은 `assets/img/` 아래에서 찾으므로(현재 이 폴더는 없음) 관리자 화면의 업로드나 전체 URL을 쓰세요.
 
 KV·Blob 환경 변수 없이 `vercel dev`로 실행하면 메모리 저장소와 data URI로 대체되어 관리자 화면을 바로 시험할 수 있습니다. 서버를 재시작하면 초기화되므로 운영 환경에서는 반드시 두 저장소를 연결하세요.
 
@@ -102,4 +117,4 @@ python3 tools/build_pages.py && python3 tools/generate_copy_sheet.py   # content
 
 ## 아직 채워지지 않은 정보
 
-대표 이메일·전화, 상세 주소, 사업자 정보, 제품·현장 사진, 실제 뉴스 기사, 성과 수치의 근거, 도입 절차·가격·제품 사양, 대표이사 인사말, IR 자료·감사보고서 PDF, 실제 채용 공고는 아직 받지 못했습니다. 자료에 없는 내용은 사이트에 임의로 적지 않습니다. 홈 첫 화면 배경(`assets/img/hero.jpg`)은 워터마크가 있는 스톡 이미지로, 장식용 배경으로만 쓰고 있으며 라이선스 확인과 실제 사진 교체가 필요합니다. 목록과 현재 상태는 `content/data-to-fill.xlsx`를 참고하세요.
+대표 이메일·전화, 상세 주소, 사업자 정보, 제품·현장 사진, 실제 뉴스 기사, 성과 수치의 근거, 도입 절차·가격·제품 사양, 대표이사 인사말, IR 자료·감사보고서 PDF, 실제 채용 공고는 아직 받지 못했습니다. 자료에 없는 내용은 사이트에 임의로 적지 않습니다. 사이트에는 사진이 없습니다(예전 홈 배경이던 스톡 이미지는 삭제했습니다). 목록과 현재 상태는 `content/data-to-fill.xlsx`를 참고하세요.
