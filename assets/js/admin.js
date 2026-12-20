@@ -269,6 +269,12 @@
     editorForm.reset();
     $('#fId').value = '';
     $('#fPublished').checked = true;
+    // a new article starts on today's date (local time); editing an
+    // existing one overwrites this in openEditor()
+    var now = new Date();
+    $('#fDate').value = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
     editorError.textContent = '';
     deleteBtn.classList.add('hidden');
     setPhotoPreview('');
