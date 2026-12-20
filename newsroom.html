@@ -1,158 +1,99 @@
 <!DOCTYPE html>
-<html lang="ko" class="no-js">
+<html lang="ko" class="no-js" data-title-ko="뉴스룸 | 컬리버 CULIVER" data-title-en="Newsroom | CULIVER">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>뉴스룸 Newsroom — 컬리버 CULIVER</title>
+  <title>뉴스룸 | 컬리버 CULIVER</title>
   <meta name="description" content="컬리버(CULIVER)의 보도자료와 소식을 전합니다.">
   <script>document.documentElement.className = 'js';</script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,500;125,600;125,700;125,800&family=Gothic+A1:wght@500;600;700;800;900&display=swap">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Gothic+A1:wght@300;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css?v=cd3c221fda">
 </head>
-<body data-lang="ko" class="subpage">
+<body data-lang="ko">
 <script>(function(){try{var l=localStorage.getItem('cg_lang');if(l==='en'){document.body.setAttribute('data-lang','en');document.documentElement.setAttribute('lang','en');}}catch(e){}})();</script>
 
-  <div class="progress" id="progress"></div>
+  <a class="skip" href="#main"><span class="t-ko">본문으로 건너뛰기</span><span class="t-en">Skip to content</span></a>
 
   <header class="gnb" id="gnb">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">CULIVER</span>
-      <span class="brand-sub">컬리버</span>
-    </a>
-    <nav>
-      <div class="nav-links" id="navLinks">
-        <div class="nav-item-drop">
-          <a href="about.html" class="nav-drop-toggle " aria-haspopup="true" aria-expanded="false"><span class="t-ko">회사소개</span><span class="t-en">About</span><span class="car" aria-hidden="true">▾</span></a>
-          <div class="nav-drop-panel">
-            <span class="nav-drop-head"><span class="t-ko">회사</span><span class="t-en">COMPANY</span></span>
-            <a href="about.html"><span class="nm t-ko">인사말</span><span class="en t-en">Greeting</span></a>
-            <a href="about.html#history"><span class="nm t-ko">연혁</span><span class="en t-en">History</span></a>
-            <a href="about.html#overview"><span class="nm t-ko">회사 개요</span><span class="en t-en">Overview</span></a>
-          </div>
-        </div>
-        <div class="nav-item-drop">
-          <a href="business.html" class="nav-drop-toggle " aria-haspopup="true" aria-expanded="false"><span class="t-ko">솔루션</span><span class="t-en">Solution</span><span class="car" aria-hidden="true">▾</span></a>
-          <div class="nav-drop-panel">
-            <span class="nav-drop-head"><span class="t-ko">솔루션</span><span class="t-en">SOLUTION</span></span>
-            <a href="business.html#problem"><span class="nm t-ko">솔루션 개요</span><span class="en t-en">Overview</span></a>
-            <a href="business.html#elements"><span class="nm t-ko">다섯 가지 요소</span><span class="en t-en">Five elements</span></a>
-            <a href="business.html#results"><span class="nm t-ko">수치</span><span class="en t-en">Figures</span></a>
-            <a href="business.html#adoption"><span class="nm t-ko">도입 문의</span><span class="en t-en">Adoption inquiry</span></a>
-            <a href="products.html" class="nav-drop-all"><span class="t-ko">제품 보기</span><span class="t-en">See products</span> →</a>
-          </div>
-        </div>
-        <a href="products.html" class=""><span class="t-ko">제품</span><span class="t-en">Products</span></a>
-        <a href="sustainability.html" class=""><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a>
-        <a href="ir.html" class=""><span class="t-ko">투자정보</span><span class="t-en">IR</span></a>
-        <a href="newsroom.html" class="current"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a>
-        <a href="careers.html" class=""><span class="t-ko">채용</span><span class="t-en">Careers</span></a>
-      </div>
-      <a href="contact.html" class="nav-cta"><span class="t-ko">문의</span><span class="t-en">Contact</span></a>
-      <button class="lang-toggle" id="langToggle">EN</button>
-      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">☰</button>
-    </nav>
+    <div class="wrap gnb-in">
+      <a class="logo" href="index.html" aria-label="컬리버 홈" data-al-ko="컬리버 홈" data-al-en="CULIVER home">CULIVER <span class="t-ko">컬리버</span></a>
+      <nav class="nav" aria-label="주 메뉴" data-al-ko="주 메뉴" data-al-en="Main menu">
+        <a href="business.html"><span class="t-ko">솔루션</span><span class="t-en">Solution</span></a>
+        <a href="products.html"><span class="t-ko">제품</span><span class="t-en">Products</span></a>
+        <a href="about.html"><span class="t-ko">회사소개</span><span class="t-en">About</span></a>
+        <a href="ir.html"><span class="t-ko">투자정보</span><span class="t-en">Investors</span></a>
+        <a href="newsroom.html" aria-current="page"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a>
+      </nav>
+      <div class="lang" role="group" aria-label="언어 선택" data-al-ko="언어 선택" data-al-en="Language"><button type="button" data-set-lang="ko" aria-pressed="true" aria-label="한국어" lang="ko">KO</button><button type="button" data-set-lang="en" aria-pressed="false" aria-label="English" lang="en">EN</button></div>
+      <a class="btn btn-sm gnb-cta" href="contact.html?type=%EB%8F%84%EC%9E%85+%EC%83%81%EB%8B%B4"><span class="t-ko">도입 상담</span><span class="t-en"><span class="cta-l">Request a consultation</span><span class="cta-s" aria-hidden="true">Consultation</span></span></a>
+      <button class="menu-b" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="메뉴 열기" data-al-ko="메뉴 열기" data-al-en="Open menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="m-open" d="M3 6h14M3 10h14M3 14h14"/><path class="m-close" d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
   </header>
-  <div class="mobile-menu" id="mobileMenu">
-    <nav>
-      <a href="about.html" class="mm-link"><span class="mm-no">01</span><span class="mm-label"><span class="t-ko">회사소개</span><span class="t-en">About</span></span></a>
-      <a href="business.html" class="mm-link"><span class="mm-no">02</span><span class="mm-label"><span class="t-ko">솔루션</span><span class="t-en">Solution</span></span></a>
-      <a href="products.html" class="mm-link"><span class="mm-no">03</span><span class="mm-label"><span class="t-ko">제품</span><span class="t-en">Products</span></span></a>
-      <a href="sustainability.html" class="mm-link"><span class="mm-no">04</span><span class="mm-label"><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></span></a>
-      <a href="ir.html" class="mm-link"><span class="mm-no">05</span><span class="mm-label"><span class="t-ko">투자정보</span><span class="t-en">IR</span></span></a>
-      <a href="newsroom.html" class="mm-link"><span class="mm-no">06</span><span class="mm-label"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></span></a>
-      <a href="careers.html" class="mm-link"><span class="mm-no">07</span><span class="mm-label"><span class="t-ko">채용</span><span class="t-en">Careers</span></span></a>
-      <a href="contact.html" class="mm-link mm-cta"><span class="mm-no">08</span><span class="mm-label"><span class="t-ko">문의</span><span class="t-en">Contact</span></span></a>
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <nav aria-label="전체 메뉴" data-al-ko="전체 메뉴" data-al-en="All pages">
+      <a href="business.html"><span class="mm-no">01</span><span class="t-ko">솔루션</span><span class="t-en">Solution</span></a>
+      <a href="products.html"><span class="mm-no">02</span><span class="t-ko">제품</span><span class="t-en">Products</span></a>
+      <a href="about.html"><span class="mm-no">03</span><span class="t-ko">회사소개</span><span class="t-en">About</span></a>
+      <a href="ir.html"><span class="mm-no">04</span><span class="t-ko">투자정보</span><span class="t-en">Investors</span></a>
+      <a href="newsroom.html" aria-current="page"><span class="mm-no">05</span><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a>
+      <a href="sustainability.html"><span class="mm-no">06</span><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a>
+      <a href="careers.html"><span class="mm-no">07</span><span class="t-ko">채용</span><span class="t-en">Careers</span></a>
+      <a href="contact.html"><span class="mm-no">08</span><span class="t-ko">문의</span><span class="t-en">Contact</span></a>
     </nav>
+    <div class="mm-foot">
+      <div class="lang" role="group" aria-label="언어 선택" data-al-ko="언어 선택" data-al-en="Language"><button type="button" data-set-lang="ko" aria-pressed="true" aria-label="한국어" lang="ko">KO</button><button type="button" data-set-lang="en" aria-pressed="false" aria-label="English" lang="en">EN</button></div>
+      <a class="btn" href="contact.html?type=%EB%8F%84%EC%9E%85+%EC%83%81%EB%8B%B4"><span class="t-ko">도입 상담</span><span class="t-en">Request a consultation</span> <svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+    </div>
   </div>
-  <section class="page-hero">
-    <div class="inner">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html"><span class="t-ko">홈</span><span class="t-en">Home</span></a><span class="sep">/</span><span aria-current="page"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></span></nav>
-      <p class="eyebrow">NEWSROOM</p>
-      <h1><span class="t-ko">소식</span><span class="t-en">News</span></h1>
-      <p class="sub"><span class="t-ko">컬리버의 보도자료와 소식을 전합니다.</span><span class="t-en">Press releases and updates from CULIVER.</span></p>
-      
-    </div>
-  </section>
-  <section class="section bg-paper">
+
+  <main id="main">
+  <section class="ph">
     <div class="wrap">
-      <div class="news-head reveal">
+      <nav class="crumb" aria-label="현재 위치" data-al-ko="현재 위치" data-al-en="Breadcrumb"><a href="index.html"><span class="t-ko">홈</span><span class="t-en">Home</span></a><span class="sep" aria-hidden="true">/</span><span aria-current="page"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></span></nav>
+      <div class="ph-grid">
         <div>
-          <p class="eyebrow">LATEST</p>
-          <h2 class="h2 t-ko">전체 소식</h2>
-          <h2 class="h2 t-en">All updates</h2>
+          <h1><span class="t-ko">소식</span><span class="t-en">News</span></h1>
+          <p class="lead"><span class="t-ko">컬리버의 보도자료와 소식을 전합니다.</span><span class="t-en">Press releases and updates from CULIVER.</span></p>
+          
         </div>
-        <div class="news-filters" id="newsFilters">
-          <button class="news-filter active" data-key="all"><span class="t-ko">전체</span><span class="t-en">All</span></button>
-          <button class="news-filter" data-key="보도자료"><span class="t-ko">보도자료</span><span class="t-en">Press</span></button>
-          <button class="news-filter" data-key="소식"><span class="t-ko">소식</span><span class="t-en">Updates</span></button>
-          <button class="news-filter" data-key="채용"><span class="t-ko">채용</span><span class="t-en">Hiring</span></button>
-        </div>
-      </div>
-      <div class="news-grid reveal" id="newsList">
-        <a href="news.html?id=news-1" class="news-card" data-tag="보도자료">
-          <div class="news-photo no-photo" aria-hidden="true" style="background-color:#0E4E78;background-image:linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))"><span class="np-tag"><span class="t-ko">보도자료</span><span class="t-en">Press</span></span><span class="np-date">2025.05</span></div>
-          <div class="news-body">
-            <div class="news-meta"><span class="news-tag" style="color:#0E4E78;background:rgba(14,78,120,.08)"><span class="t-ko">보도자료</span><span class="t-en">Press</span></span><span class="news-date">2025.05</span></div>
-            <h3><span class="t-ko">컬리버, 복합 유용미생물제제 출시</span><span class="t-en">CULIVER launches its complex probiotic agent</span></h3>
-            <span class="news-arrow">→</span>
-          </div>
-        </a>
-        <a href="news.html?id=news-2" class="news-card" data-tag="소식">
-          <div class="news-photo no-photo" aria-hidden="true" style="background-color:#0E4E78;background-image:linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))"><span class="np-tag"><span class="t-ko">소식</span><span class="t-en">Updates</span></span><span class="np-date">2024.12</span></div>
-          <div class="news-body">
-            <div class="news-meta"><span class="news-tag" style="color:#0E4E78;background:rgba(14,78,120,.08)"><span class="t-ko">소식</span><span class="t-en">Updates</span></span><span class="news-date">2024.12</span></div>
-            <h3><span class="t-ko">컬리버, 기업부설연구소 설립·벤처기업 확인·TIPS 선정</span><span class="t-en">CULIVER: R&amp;D lab established, venture-firm certified, selected for TIPS</span></h3>
-            <span class="news-arrow">→</span>
-          </div>
-        </a>
       </div>
     </div>
   </section>
+  <section class="sec">
+    <div class="wrap">
+      <div class="news-head">
+        <h2><span class="t-ko">전체 소식</span><span class="t-en">All updates</span></h2>
+        <div class="nfs" id="newsFilters" role="group" aria-label="분류" data-al-ko="분류" data-al-en="Category"><button type="button" class="nf" data-key="all" aria-pressed="true"><span class="t-ko">전체</span><span class="t-en">All</span></button><button type="button" class="nf" data-key="보도자료" aria-pressed="false"><span class="t-ko">보도자료</span><span class="t-en">Press</span></button><button type="button" class="nf" data-key="소식" aria-pressed="false"><span class="t-ko">소식</span><span class="t-en">Updates</span></button><button type="button" class="nf" data-key="채용" aria-pressed="false"><span class="t-ko">채용</span><span class="t-en">Hiring</span></button></div>
+      </div>
+      <ul class="nl" id="newsList">
+        <li data-tag="보도자료"><a href="news.html?id=news-1"><time datetime="2025-05">2025.05</time><span class="ntag"><span class="t-ko">보도자료</span><span class="t-en">Press</span></span><strong><span class="t-ko">컬리버, 복합 유용미생물제제 출시</span><span class="t-en">CULIVER launches its complex probiotic agent</span></strong><svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+        <li data-tag="소식"><a href="news.html?id=news-2"><time datetime="2024-12">2024.12</time><span class="ntag"><span class="t-ko">소식</span><span class="t-en">Updates</span></span><strong><span class="t-ko">컬리버, 기업부설연구소 설립·벤처기업 확인·TIPS 선정</span><span class="t-en">CULIVER: R&amp;D lab established, venture-firm certified, selected for TIPS</span></strong><svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a></li>
+      </ul>
+      <p class="nl-empty" id="newsEmpty" hidden><span class="t-ko">이 분류에는 아직 소식이 없습니다.</span><span class="t-en">There is nothing in this category yet.</span></p>
+    </div>
+  </section>
+  </main>
+
   <footer class="footer">
     <div class="wrap">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <div class="mark"><span class="m">CULIVER</span><span class="s">컬리버</span></div>
-          <p class="t-ko">흰다리새우 육상 양식 통합 솔루션</p>
-          <p class="t-en">An integrated solution for land-based whiteleg shrimp farming</p>
+      <div class="ft-top">
+        <div>
+          <a class="logo" href="index.html" aria-label="컬리버 홈" data-al-ko="컬리버 홈" data-al-en="CULIVER home">CULIVER <span class="t-ko">컬리버</span></a>
+          <p class="ft-tag"><span class="t-ko">흰다리새우 육상 양식 통합 솔루션</span><span class="t-en">An integrated solution for land-based whiteleg shrimp farming</span></p>
         </div>
-        <div class="footer-cols">
-          <div class="footer-col">
-            <span class="head">SOLUTION</span>
-            <a href="business.html"><span class="t-ko">솔루션</span><span class="t-en">Solution</span></a>
-            <a href="products.html"><span class="t-ko">제품</span><span class="t-en">Products</span></a>
-            <a href="sustainability.html"><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a>
-          </div>
-          <div class="footer-col">
-            <span class="head">COMPANY</span>
-            <a href="about.html"><span class="t-ko">회사소개</span><span class="t-en">About</span></a>
-            <a href="about.html#history"><span class="t-ko">연혁</span><span class="t-en">History</span></a>
-            <a href="ir.html"><span class="t-ko">투자정보</span><span class="t-en">IR</span></a>
-            <a href="newsroom.html"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a>
-            <a href="careers.html"><span class="t-ko">채용</span><span class="t-en">Careers</span></a>
-          </div>
-          <div class="footer-col">
-            <span class="head">CONTACT</span>
-            <a href="contact.html"><span class="t-ko">문의하기</span><span class="t-en">Contact</span></a>
-            <a href="https://culiver.ai" target="_blank" rel="noopener">culiver.ai</a>
-            <span class="plain"><span class="t-ko">전남 순천시</span><span class="t-en">Suncheon, Jeonnam</span></span>
-          </div>
-        </div>
+        <nav aria-label="바닥 메뉴" data-al-ko="바닥 메뉴" data-al-en="Footer menu"><a href="business.html"><span class="t-ko">솔루션</span><span class="t-en">Solution</span></a><a href="products.html"><span class="t-ko">제품</span><span class="t-en">Products</span></a><a href="about.html"><span class="t-ko">회사소개</span><span class="t-en">About</span></a><a href="ir.html"><span class="t-ko">투자정보</span><span class="t-en">Investors</span></a><a href="newsroom.html"><span class="t-ko">뉴스룸</span><span class="t-en">Newsroom</span></a><a href="sustainability.html"><span class="t-ko">지속가능경영</span><span class="t-en">Sustainability</span></a><a href="careers.html"><span class="t-ko">채용</span><span class="t-en">Careers</span></a><a href="contact.html"><span class="t-ko">문의</span><span class="t-en">Contact</span></a></nav>
       </div>
-      <div class="footer-bottom">
-        <span>© 2026 CULIVER. All rights reserved.</span>
-        <span class="t-ko">컬리버 · 대표이사 정석 · 전남 순천시</span>
-        <span class="t-en">CULIVER · CEO Jeong Seok · Suncheon, Jeonnam, Korea</span>
+      <div class="ft-bot">
+        <span><span class="t-ko">컬리버 · 대표이사 정석 · 전남 순천시</span><span class="t-en">CULIVER · CEO Jeong Seok · Suncheon, Jeonnam, Korea</span> · <a href="https://culiver.ai" target="_blank" rel="noopener">culiver.ai</a></span>
+        <span>© 2026 CULIVER</span>
       </div>
     </div>
   </footer>
 
-  <button class="to-top" id="toTop" aria-label="top">↑</button>
-
-  <script src="assets/js/main.js"></script>
+  <script src="assets/js/main.js?v=bd2550e881"></script>
 </body>
 </html>

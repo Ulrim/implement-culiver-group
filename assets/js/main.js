@@ -1,337 +1,295 @@
 /* ============================================================
    컬리버 CULIVER — interactions (progressive enhancement)
    All content lives in the generated HTML; this script only wires
-   up behavior: language toggle (persisted), mobile menu + desktop
-   dropdown, scroll progress / back-to-top, number counters, scroll
-   reveal, history timeline, news
-   filter, and the contact form (incl. query-param prefill).
+   up behavior: language toggle (persisted), mobile menu, the tank
+   drawing (callouts, zoom pane), news list / filter / article, and
+   the inquiry form (validation, submit, query-param prefill).
+   Nothing is hidden waiting for this script: if it fails, every
+   page still shows its full content.
    ============================================================ */
 (function () {
   'use strict';
 
   var LANG_KEY = 'cg_lang';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function $(sel, ctx) { return (ctx || document).querySelector(sel); }
   function $all(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  function lang() { return document.body.getAttribute('data-lang') === 'en' ? 'en' : 'ko'; }
 
   /* ---------------------------------------------- LANGUAGE (persisted)
-     Everything else on the site toggles language via CSS ([data-lang]
-     hiding .t-ko/.t-en spans), but native <input placeholder> and
-     <option> text are plain attributes/strings a CSS rule can't reach
-     into — this applies those from data-ph-ko/-en and data-ko/-en. */
-  function applyFormI18n() {
-    var lang = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
+     Visible text toggles via CSS ([data-lang] hides .t-ko / .t-en).
+     Strings CSS can't reach are applied here from data attributes:
+     placeholders, <option> labels, aria-labels and the document title. */
+  var titleLocked = false; // news.html sets its own title from the article
+
+  function applyI18n() {
+    var l = lang();
     $all('[data-ph-ko]').forEach(function (el) {
-      var ph = el.getAttribute(lang === 'en' ? 'data-ph-en' : 'data-ph-ko');
+      var ph = el.getAttribute('data-ph-' + l);
       if (ph) el.placeholder = ph;
     });
     $all('option[data-ko]').forEach(function (opt) {
-      var label = opt.getAttribute(lang === 'en' ? 'data-en' : 'data-ko');
+      var label = opt.getAttribute('data-' + l);
       if (label) opt.textContent = label;
     });
+    $all('[data-al-ko]').forEach(function (el) {
+      var a = el.getAttribute('data-al-' + l);
+      if (a) el.setAttribute('aria-label', a);
+    });
+    $all('[data-set-lang]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === l ? 'true' : 'false');
+    });
+    if (!titleLocked) {
+      var title = document.documentElement.getAttribute('data-title-' + l);
+      if (title) document.title = title;
+    }
   }
 
   function setupLang() {
-    var btn = $('#langToggle');
-    var current = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
-    if (btn) btn.textContent = current === 'ko' ? 'EN' : 'KR';
-    applyFormI18n();
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var next = document.body.getAttribute('data-lang') === 'ko' ? 'en' : 'ko';
-      document.body.setAttribute('data-lang', next);
-      document.documentElement.setAttribute('lang', next);
-      btn.textContent = next === 'ko' ? 'EN' : 'KR';
-      applyFormI18n();
-      try { localStorage.setItem(LANG_KEY, next); } catch (e) { /* storage unavailable */ }
-      // on news.html, the article title/body are painted once by the
-      // in-article language picker (paintArticleLang), not by the t-ko/t-en
-      // CSS toggle this button otherwise drives — re-sync them here so the
-      // sitewide toggle still translates the article, matching every other
-      // page, as long as the target language was actually filled in
-      if (currentArticleLang && typeof availableArticleLangs === 'function') {
-        var langs = availableArticleLangs(currentArticleLang.data);
-        if (langs.indexOf(next) !== -1) paintArticleLang(currentArticleLang.data, next);
-      }
+    applyI18n();
+    $all('[data-set-lang]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = btn.getAttribute('data-set-lang') === 'en' ? 'en' : 'ko';
+        if (next === lang()) return;
+        document.body.setAttribute('data-lang', next);
+        document.documentElement.setAttribute('lang', next);
+        try { localStorage.setItem(LANG_KEY, next); } catch (e) { /* storage unavailable */ }
+        applyI18n();
+        langListeners.forEach(function (fn) { fn(next); });
+      });
     });
   }
+  var langListeners = [];
 
-  /* ---------------------------------------------- MOBILE MENU + desktop dropdown */
+  /* ---------------------------------------------- MOBILE MENU */
   function setupMenu() {
-    var menu = $('#mobileMenu'), ham = $('#hamburger'), gnb = $('#gnb');
-    if (menu && ham) {
-      function close() {
-        menu.classList.remove('open');
-        ham.textContent = '☰';
-        ham.setAttribute('aria-expanded', 'false');
-        ham.setAttribute('aria-label', 'Open menu');
-        if (gnb) gnb.classList.remove('menu-open');
-        document.body.style.overflow = '';
-      }
-      ham.addEventListener('click', function () {
-        var open = menu.classList.toggle('open');
-        ham.textContent = open ? '✕' : '☰';
-        ham.setAttribute('aria-expanded', open ? 'true' : 'false');
-        ham.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-        if (gnb) gnb.classList.toggle('menu-open', open);
-        document.body.style.overflow = open ? 'hidden' : '';
-      });
-      $all('a[href^="#"], a[href$=".html"]', menu).forEach(function (a) { a.addEventListener('click', close); });
-      // Escape closes the open menu and hands focus back to the button that opened it
-      document.addEventListener('keydown', function (e) {
-        if ((e.key === 'Escape' || e.key === 'Esc') && menu.classList.contains('open')) {
-          close();
-          ham.focus();
-        }
-      });
-      window.matchMedia('(max-width: 900px)').addEventListener('change', function (e) {
-        if (!e.matches) close();
+    var menu = $('#mobileMenu'), btn = $('#menuBtn');
+    if (!menu || !btn) return;
+    var outside = $all('.skip, main, footer');
+    var header = $('#gnb');
+
+    function setOpen(open) {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('data-al-ko', open ? '메뉴 닫기' : '메뉴 열기');
+      btn.setAttribute('data-al-en', open ? 'Close menu' : 'Open menu');
+      btn.setAttribute('aria-label', btn.getAttribute('data-al-' + lang()));
+      document.body.classList.toggle('menu-open', open);
+      // keep keyboard and screen-reader focus inside header + menu while open
+      outside.forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
+    }
+    function isOpen() { return !menu.hidden; }
+
+    btn.addEventListener('click', function () { setOpen(!isOpen()); });
+    $all('a', menu).forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
+      if (e.key === 'Escape' || e.key === 'Esc') { setOpen(false); btn.focus(); return; }
+      if (e.key !== 'Tab') return;
+      // Tab stays inside the header and the open panel
+      var items = $all('a[href], button:not([disabled])', header).concat($all('a[href], button:not([disabled])', menu))
+        .filter(function (el) { return el.offsetWidth > 0 || el.offsetHeight > 0; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || items.indexOf(at) === -1)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || items.indexOf(at) === -1)) { e.preventDefault(); first.focus(); }
+    });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(min-width: 961px)');
+      var onChange = function (e) { if (e.matches && isOpen()) setOpen(false); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+    }
+  }
+
+  /* ---------------------------------------------- TANK DRAWING
+     Hero: five callouts (buttons over the drawing) and, on small screens,
+     the legend list. Hover / focus / tap marks one as active; activating
+     the one that is already active jumps to its explanation below.
+     Zoom pane: the same drawing, its viewBox moved to the chosen part. */
+  var KEYS = ['feed', 'microbe', 'water', 'disease', 'data'];
+  var selectElement = null; // set by setupExplorer
+
+  function setupHero() {
+    var stage = $('#heroStage');
+    if (!stage) return;
+    var callouts = $all('.co[data-el]', stage), legend = $all('.legend button[data-el]', stage);
+    var timer = null, idx = 0, steps = 0;
+
+    function setActive(k) {
+      stage.setAttribute('data-active', k);
+      idx = KEYS.indexOf(k);
+      callouts.concat(legend).forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-el') === k ? 'true' : 'false');
       });
     }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function go(k) {
+      var target = $('#elements');
+      if (selectElement) selectElement(k);
+      if (target) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+      // focus follows to the matching row, so the next Tab continues from there
+      var rowBtn = $('#els .elrow[data-el="' + k + '"] .elbtn');
+      if (rowBtn) { try { rowBtn.focus({ preventScroll: true }); } catch (e) { rowBtn.focus(); } }
+    }
 
-    // desktop dropdowns (회사소개 / 솔루션): panel visibility is CSS-driven
-    // (:hover/:focus-within on .nav-item-drop); this only keeps each toggle's
-    // aria-expanded state in sync, since a mismatched ARIA state is worse
-    // than none for screen-reader users. Runs per dropdown so any number work.
-    $all('.nav-item-drop').forEach(function (drop) {
-      var toggle = $('.nav-drop-toggle', drop);
-      if (!toggle) return;
-      function closeDrop() { toggle.setAttribute('aria-expanded', 'false'); }
-      document.addEventListener('click', function (e) {
-        if (!drop.contains(e.target)) closeDrop();
+    // one unhurried pass through the five callouts, then rest on the first
+    if (!reduceMotion) {
+      timer = setInterval(function () {
+        steps += 1;
+        setActive(KEYS[(idx + 1) % KEYS.length]);
+        if (steps >= KEYS.length) stop();
+      }, 2800);
+    }
+
+    callouts.forEach(function (c) {
+      var k = c.getAttribute('data-el'), wasActive = false;
+      // mouse: hovering marks it, so a click goes on. touch: the first tap
+      // marks it, a second tap goes on. keyboard: focus marks it, Enter goes on.
+      c.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { stop(); setActive(k); } });
+      c.addEventListener('pointerdown', function () { wasActive = stage.getAttribute('data-active') === k; });
+      c.addEventListener('focus', function () { stop(); setActive(k); });
+      c.addEventListener('click', function (e) {
+        stop();
+        var keyboard = e.detail === 0;
+        if (keyboard || wasActive) go(k); else setActive(k);
+        wasActive = true;
       });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && drop.contains(document.activeElement)) {
-          // focus the toggle first (its own focusin would otherwise re-open
-          // the panel if this ran after closeDrop), then close last so the
-          // final aria-expanded is false and the CSS force-close rule applies
-          toggle.focus();
-          closeDrop();
-        }
-      });
-      drop.addEventListener('focusin', function () { toggle.setAttribute('aria-expanded', 'true'); });
-      drop.addEventListener('focusout', function () {
-        // let the newly-focused element settle before checking — on the
-        // same tick, document.activeElement can still be the old one
-        setTimeout(function () {
-          if (!drop.contains(document.activeElement)) closeDrop();
-        }, 0);
-      });
-      drop.addEventListener('mouseenter', function () { toggle.setAttribute('aria-expanded', 'true'); });
-      drop.addEventListener('mouseleave', closeDrop);
+    });
+    legend.forEach(function (b) {
+      b.addEventListener('click', function () { stop(); setActive(b.getAttribute('data-el')); });
     });
   }
 
-  /* ---------------------------------------------- SCROLL: progress + back-to-top */
-  function setupScroll() {
-    var progress = $('#progress'), gnb = $('#gnb'), toTop = $('#toTop'), menu = $('#mobileMenu');
-    var doc = document.documentElement;
+  function setupExplorer() {
+    var pane = $('#pane'), svg = $('#zoomSvg'), rows = $all('#els .elrow'), allBtn = $('#paneAll');
+    if (!pane || !svg || !rows.length) return;
+    var caps = $all('[data-cap]', pane);
+    var cur = parseBox(svg.getAttribute('viewBox')), raf = 0;
+    if (allBtn) allBtn.hidden = pane.getAttribute('data-active') === 'all';
 
-    function onScroll() {
-      var sc = window.scrollY;
-      var max = (doc.scrollHeight - window.innerHeight) || 1;
-      if (progress) progress.style.width = Math.min(100, Math.max(0, (sc / max) * 100)) + '%';
-      if (gnb) gnb.classList.toggle('scrolled', sc > 40 && !(menu && menu.classList.contains('open')));
-      if (toTop) toTop.classList.toggle('show', sc > 600);
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    if (toTop) toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  }
-
-  /* ---------------------------------------------- REVEAL on scroll */
-  function setupReveal() {
-    var reveals = $all('.reveal, .reveal-stagger');
-    if (!('IntersectionObserver' in window)) {
-      reveals.forEach(function (e) { e.classList.add('is-visible'); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); }
-      });
-    }, { threshold: 0.12 });
-    reveals.forEach(function (e) { io.observe(e); });
-  }
-
-  /* ---------------------------------------------- NUMBER counters */
-  function setupCounters() {
-    var counters = $all('[data-count]');
-    if (!counters.length) return;
-    function run() {
-      counters.forEach(function (elm) {
-        var target = parseFloat(elm.getAttribute('data-count')) || 0;
-        var raw = target >= 1000;
-        var dur = 1400, t0 = null;
-        function step(now) {
-          if (t0 === null) t0 = now;
-          var p = Math.min(1, (now - t0) / dur);
-          var eased = 1 - Math.pow(1 - p, 3);
-          var val = Math.round(target * eased);
-          elm.textContent = raw ? String(val) : val.toLocaleString('en-US');
-          if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
+    function parseBox(s) { return String(s || '').split(/\s+/).map(Number); }
+    function animate(to) {
+      if (raf) cancelAnimationFrame(raf);
+      if (reduceMotion || !window.requestAnimationFrame) { cur = to.slice(); svg.setAttribute('viewBox', cur.join(' ')); return; }
+      var from = cur.slice(), t0 = null, D = 600;
+      raf = requestAnimationFrame(function step(now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / D);
+        var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        cur = from.map(function (v, i) { return v + (to[i] - v) * e; });
+        svg.setAttribute('viewBox', cur.map(function (v) { return v.toFixed(1); }).join(' '));
+        if (p < 1) raf = requestAnimationFrame(step);
       });
     }
-    if (!('IntersectionObserver' in window)) { run(); return; }
-    // reset to 0 only when JS will animate them into view
-    counters.forEach(function (elm) { elm.textContent = '0'; });
-    var co = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { run(); co.disconnect(); } });
-    }, { threshold: 0.4 });
-    co.observe(counters[0]);
-  }
-
-  /* ---------------------------------------------- HISTORY (interactive)
-     Base/active TEXT color comes from the .hist-year / .hist-year.active
-     CSS rules; only the per-year dynamic background/border accent is set
-     inline, and cleared (empty string) on deselect so the CSS default
-     re-applies. */
-  function setupHistory() {
-    var btns = $all('#histYears .hist-year');
-    if (!btns.length) return;
-    var big = $('#histBig'), title = $('#histTitle'), dKo = $('#histDescKo'), dEn = $('#histDescEn');
-    function select(idx) {
-      btns.forEach(function (b, k) {
-        var on = k === idx, color = b.getAttribute('data-color');
-        b.classList.toggle('active', on);
-        b.style.background = on ? color : '';
-        b.style.borderColor = on ? color : '';
+    function select(k) {
+      var box = parseBox(svg.getAttribute('data-vb-' + k));
+      if (box.length !== 4 || box.some(isNaN)) { k = 'all'; box = parseBox(svg.getAttribute('data-vb-all')); }
+      pane.setAttribute('data-active', k);
+      animate(box);
+      rows.forEach(function (r) {
+        var b = $('.elbtn', r);
+        if (b) b.setAttribute('aria-pressed', r.getAttribute('data-el') === k ? 'true' : 'false');
       });
-      var y = btns[idx];
-      if (big) { big.textContent = y.textContent; big.style.color = y.getAttribute('data-color'); }
-      if (title) title.innerHTML = '<span class="t-ko">' + y.getAttribute('data-tko') + '</span><span class="t-en">' + y.getAttribute('data-ten') + '</span>';
-      if (dKo) dKo.textContent = y.getAttribute('data-dko');
-      if (dEn) dEn.textContent = y.getAttribute('data-den');
+      caps.forEach(function (c) { c.hidden = c.getAttribute('data-cap') !== k; });
+      if (allBtn) allBtn.hidden = k === 'all';
     }
-    btns.forEach(function (b, i) { b.addEventListener('click', function () { select(i); }); });
+    selectElement = select;
+
+    rows.forEach(function (r) {
+      var k = r.getAttribute('data-el'), b = $('.elbtn', r);
+      r.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('a')) return;
+        select(b && b.getAttribute('aria-pressed') === 'true' ? 'all' : k);
+      });
+    });
+    if (allBtn) allBtn.addEventListener('click', function () { select('all'); });
   }
 
   /* ---------------------------------------------- NEWSROOM (dynamic list + filter) */
-  // article text now comes from the admin-managed /api/news store, not
-  // build-time literals, so every field must be escaped before it goes
-  // into innerHTML.
+  // article text comes from the admin-managed /api/news store, not
+  // build-time literals, so every field is escaped before it goes into
+  // innerHTML. Photos are never put into markup strings: the list shows
+  // no images, and the article cover is set through the DOM (img.src).
   function escHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  var ARROW = '<svg class="arw" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>';
 
-  // "about" card under an article, keyed by the theme's `biz` link (see
-  // api/_lib/news-store.js THEMES). Anything else falls back to careers.
-  var BIZ_INFO = {
-    'business.html': { no: '→', nko: '컬리버 솔루션', nen: 'CULIVER solution', tko: '흰다리새우 육상 양식 통합 솔루션', ten: 'Integrated land-based shrimp farming', ink: '#0E4E78' }
-  };
-
+  function pair(ko, en) {
+    return '<span class="t-ko">' + escHtml(ko) + '</span><span class="t-en">' + escHtml(en || ko) + '</span>';
+  }
   function newsDateLabel(iso) {
     return iso && iso.length >= 7 ? iso.slice(0, 7).replace('-', '.') : (iso || '');
   }
 
-  // `photo` is admin-authored free text: either a legacy bare filename
-  // (seed data, lives under assets/img/) or a full URL/data: URI (the
-  // upload widget, or a hand-pasted external link) — only the bare
-  // filename needs the assets/img/ prefix.
+  // same markup as tools/build_pages.py news_rows()
+  function newsRowHtml(n) {
+    return '<li data-tag="' + escHtml(n.tagKo) + '"><a href="news.html?id=' + encodeURIComponent(n.id) + '">' +
+      '<time datetime="' + escHtml(n.date) + '">' + escHtml(newsDateLabel(n.date)) + '</time>' +
+      '<span class="ntag">' + pair(n.tagKo, n.tagEn) + '</span>' +
+      '<strong>' + pair(n.titleKo, n.titleEn) + '</strong>' + ARROW + '</a></li>';
+  }
+
+  var newsFilterKey = 'all';
+  function applyNewsFilter() {
+    var list = $('#newsList'), empty = $('#newsEmpty');
+    if (!list) return;
+    var shown = 0;
+    $all('li', list).forEach(function (li) {
+      var show = newsFilterKey === 'all' || li.getAttribute('data-tag') === newsFilterKey;
+      li.hidden = !show;
+      if (show) shown += 1;
+    });
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  function loadNewsInto(container, opts) {
+    if (!container || !window.fetch) return;
+    var qs = opts && opts.limit ? '?limit=' + opts.limit : '';
+    fetch('/api/news' + qs).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (!data || !data.ok || !data.items) return; // keep the static seed rows already in the DOM
+      container.innerHTML = data.items.map(newsRowHtml).join('');
+      applyNewsFilter();
+    }).catch(function () {
+      // offline / store not configured yet: the static seed rows stay as they are
+    });
+  }
+
+  function setupNews() {
+    var list = $('#newsList'), preview = $('#newsPreview');
+    var btns = $all('#newsFilters .nf');
+
+    if (list) loadNewsInto(list);
+    if (preview) loadNewsInto(preview, { limit: 3 });
+
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        newsFilterKey = btn.getAttribute('data-key');
+        btns.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+        applyNewsFilter();
+      });
+    });
+  }
+
+  /* ---------------------------------------------- NEWS ARTICLE (news.html) */
+  // `photo` is admin-authored free text: either a bare filename (under
+  // assets/img/) or a full URL / data: URI from the upload widget.
   function photoUrl(photo) {
     if (!photo) return null;
     if (/^(https?:)?\/\//.test(photo) || photo.indexOf('data:') === 0) return photo;
     return 'assets/img/' + photo;
   }
 
-  // Never build a `url(...)` for admin-authored text (photo) into an
-  // HTML string assigned via innerHTML: the browser HTML-decodes the
-  // style="..." attribute BEFORE handing its value to the CSS parser, so
-  // an HTML-escaped quote (&#39;) becomes a real ' again in the CSS
-  // context and can break out of url('...') into sibling declarations —
-  // HTML-escaping cannot make a value safe for a context it isn't being
-  // parsed as. Instead this is set via the CSSOM (element.style.*), which
-  // only ever parses a single property's value and can't inject siblings
-  // regardless of what characters the string contains — see
-  // applyCardPhotos()/paintArticleLang() below, which call this.
-  function cssStringLiteral(s) {
-    return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, '') + '"';
-  }
-
-  function photoBackgroundValue(gradient, photo) {
-    var url = photoUrl(photo);
-    return url ? gradient + ', url(' + cssStringLiteral(url) + ')' : gradient;
-  }
-
-  // color/chipbg/overlay/cover are always server-derived from a fixed
-  // theme enum (see api/_lib/news-store.js THEMES) — never free text —
-  // so they're safe to place directly into a style attribute. `photo` is
-  // NOT placed here — see applyCardPhotos().
-  // photo-less design: tag + date on the theme colour (same markup as
-  // tools/build_pages.py news_cards())
-  function noPhotoPanelHtml(n) {
-    return '<span class="np-tag"><span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
-      '<span class="np-date">' + escHtml(newsDateLabel(n.date)) + '</span>';
-  }
-
-  function newsCardHtml(n, index) {
-    return '<a href="news.html?id=' + encodeURIComponent(n.id) + '" class="news-card" data-tag="' + escHtml(n.tagKo) + '" data-card-index="' + index + '">' +
-      (n.photo
-        ? '<div class="news-photo" role="img" aria-label="' + escHtml(n.titleKo) + ' 관련 이미지"></div>'
-        : '<div class="news-photo no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
-      '<div class="news-body">' +
-      '<div class="news-meta"><span class="news-tag" style="color:' + n.color + ';background:' + n.chipbg + '">' +
-      '<span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
-      '<span class="news-date">' + escHtml(newsDateLabel(n.date)) + '</span></div>' +
-      '<h3><span class="t-ko">' + escHtml(n.titleKo) + '</span><span class="t-en">' + escHtml(n.titleEn) + '</span></h3>' +
-      '<span class="news-arrow">→</span>' +
-      '</div></a>';
-  }
-
-  function applyCardPhotos(container, items) {
-    items.forEach(function (n, i) {
-      var el = container.querySelector('.news-card[data-card-index="' + i + '"] .news-photo');
-      if (!el) return;
-      el.style.backgroundImage = photoBackgroundValue(n.overlay, n.photo);
-      if (!n.photo) el.style.backgroundColor = n.color;
-    });
-  }
-
-  function loadNewsInto(container, opts) {
-    if (!container) return;
-    var qs = opts && opts.limit ? '?limit=' + opts.limit : '';
-    fetch('/api/news' + qs).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (!data || !data.ok || !data.items) return; // keep the static seed fallback already in the DOM
-      container.innerHTML = data.items.map(newsCardHtml).join('');
-      applyCardPhotos(container, data.items);
-    }).catch(function () {
-      // offline / KV not configured yet — static seed cards already rendered stay as-is
-    });
-  }
-
-  function setupNews() {
-    var list = $('#newsList');
-    var preview = $('#newsPreview');
-    var btns = $all('#newsFilters .news-filter');
-
-    if (list) loadNewsInto(list);
-    if (preview) loadNewsInto(preview, { limit: 3 });
-
-    if (!btns.length) return;
-    btns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var key = btn.getAttribute('data-key');
-        $all('#newsList .news-card').forEach(function (c) {
-          var show = key === 'all' || c.getAttribute('data-tag') === key;
-          c.classList.toggle('hidden', !show);
-        });
-        btns.forEach(function (b) { b.classList.toggle('active', b === btn); });
-      });
-    });
-  }
-
-  /* ---------------------------------------------- NEWS ARTICLE (news.html) */
   function setupArticle() {
     var root = $('#articleRoot');
     if (!root) return;
     var params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { params = null; }
     var id = params ? params.get('id') : null;
-    if (!id) { renderArticleError(root); return; }
+    if (!id || !window.fetch) { renderArticleError(root); return; }
 
     fetch('/api/news/' + encodeURIComponent(id)).then(function (r) {
       if (!r.ok) throw new Error('not found');
@@ -344,27 +302,27 @@
     });
   }
 
+  function setCrumb(ko, en) {
+    var crumb = $('#artCrumb');
+    if (crumb) crumb.innerHTML = pair(ko, en);
+  }
+
   function renderArticleError(root) {
-    // the template ships with a "불러오는 중…" breadcrumb/title placeholder;
-    // replace it so a missing or unknown id does not look like it is still loading
-    var crumb = $('.page-hero .breadcrumb [aria-current="page"]');
-    if (crumb) {
-      var ko = crumb.querySelector('.t-ko'), en = crumb.querySelector('.t-en');
-      if (ko) ko.textContent = '기사를 찾을 수 없습니다';
-      if (en) en.textContent = 'Article not found';
-    }
-    document.title = (document.body.getAttribute('data-lang') === 'en' ? 'Article not found' : '기사를 찾을 수 없습니다') + ' — 컬리버 CULIVER';
+    // the template ships with a "불러오는 중…" placeholder; replace it so a
+    // missing or unknown id does not look like it is still loading
+    setCrumb('기사를 찾을 수 없습니다', 'Article not found');
+    titleLocked = true;
+    document.title = lang() === 'en' ? 'Article not found | CULIVER' : '기사를 찾을 수 없습니다 | 컬리버 CULIVER';
     root.innerHTML = '<div class="article">' +
-      '<p><span class="t-ko">기사를 찾을 수 없습니다.</span><span class="t-en">Article not found.</span></p>' +
-      '<p><a class="btn btn-primary" href="newsroom.html"><span class="t-ko">뉴스룸으로</span><span class="t-en">Back to Newsroom</span></a></p>' +
+      '<h1>' + pair('기사를 찾을 수 없습니다', 'Article not found') + '</h1>' +
+      '<p class="after"><a class="btn" href="newsroom.html">' + pair('뉴스룸으로', 'Back to Newsroom') + ' ' + ARROW + '</a></p>' +
       '</div>';
   }
 
-  // article title/body support 6 languages (ko/en written at build time
-  // are always present; vi/th/ja/zh are filled in by hand in the admin
-  // editor and may be partial or absent per article) — this in-article
-  // picker is independent of the site-wide KO/EN chrome toggle, which
-  // still only ever shows Korean or English nav/footer/labels.
+  // article title/body support 6 languages (ko/en are always present;
+  // vi/th/ja/zh are filled in by hand in the admin editor and may be
+  // absent per article). The in-article picker is independent of the
+  // site-wide KO/EN toggle, which only switches the chrome.
   var ARTICLE_LANGS = ['ko', 'en', 'vi', 'th', 'ja', 'zh'];
   var ARTICLE_LANG_LABELS = { ko: '한국어', en: 'English', vi: 'Tiếng Việt', th: 'ภาษาไทย', ja: '日本語', zh: '中文' };
 
@@ -377,221 +335,241 @@
     });
   }
 
-  var currentArticleLang = null; // lets the site-wide KO/EN toggle re-sync the article (see setupLang)
-
-  function paintArticleLang(n, lang) {
-    var titleEl = $('#artTitle'), bodyEl = $('#artBody'), coverEl = $('.art-cover');
-    var title = n['title' + capLang(lang)] || n.titleKo;
-    var paras = n['body' + capLang(lang)];
+  function paintArticleLang(n, l) {
+    var titleEl = $('#artTitle'), bodyEl = $('#artBody'), coverEl = $('#artCover');
+    var title = n['title' + capLang(l)] || n.titleKo;
+    var paras = n['body' + capLang(l)];
     if (!paras || !paras.length) paras = n.bodyKo || [];
-    if (titleEl) titleEl.textContent = title;
-    if (bodyEl) bodyEl.innerHTML = paras.map(function (p) { return '<p>' + escHtml(p) + '</p>'; }).join('');
-    if (coverEl) {
-      if (n.photo) {
-        coverEl.setAttribute('role', 'img');
-        coverEl.setAttribute('aria-label', title + ' 관련 이미지');
-      } else {
-        coverEl.style.backgroundColor = n.color;
-      }
-      coverEl.style.backgroundImage = photoBackgroundValue(n.cover, n.photo);
+    if (titleEl) { titleEl.textContent = title; titleEl.setAttribute('lang', l); }
+    if (bodyEl) {
+      bodyEl.innerHTML = paras.map(function (p) { return '<p>' + escHtml(p) + '</p>'; }).join('');
+      bodyEl.setAttribute('lang', l);
     }
-    document.title = title + ' — 컬리버 CULIVER';
-    // both breadcrumb slots get the SAME (currently selected) title, not
-    // separate ko/en text — the article language picker can pick any of 6
-    // languages, not just the 2 the sitewide chrome toggle knows about, so
-    // the breadcrumb must follow the picker, not the chrome language
-    var crumb = $('.page-hero .breadcrumb [aria-current="page"]');
-    if (crumb) {
-      var ko = crumb.querySelector('.t-ko'), en = crumb.querySelector('.t-en');
-      if (ko) ko.textContent = title;
-      if (en) en.textContent = title;
-    }
+    if (coverEl) coverEl.alt = title;
+    titleLocked = true;
+    document.title = title + (l === 'ko' ? ' | 컬리버 CULIVER' : ' | CULIVER');
+    // the breadcrumb follows the article language picker (6 languages),
+    // not the two-language chrome toggle
+    setCrumb(title, title);
     $all('.art-lang').forEach(function (b) {
-      var active = b.getAttribute('data-lang') === lang;
-      b.classList.toggle('active', active);
-      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      b.setAttribute('aria-pressed', b.getAttribute('data-lang') === l ? 'true' : 'false');
     });
-    currentArticleLang = { data: n, lang: lang };
-  }
-
-  function aboutCardHtml(bizFile) {
-    var b = bizFile && BIZ_INFO[bizFile];
-    if (b) {
-      return '<a class="about-card" href="' + bizFile + '">' +
-        '<span class="badge" style="background:' + b.ink + '">' + b.no + '</span>' +
-        '<span class="body"><h4><span class="t-ko">' + b.nko + '</span><span class="t-en">' + b.nen + '</span></h4>' +
-        '<p><span class="t-ko">' + b.tko + '</span><span class="t-en">' + b.ten + '</span></p></span></a>';
-    }
-    return '<a class="about-card" href="careers.html">' +
-      '<span class="badge" style="background:#0B2438">👥</span>' +
-      '<span class="body"><h4><span class="t-ko">채용 공고 보기</span><span class="t-en">View open positions</span></h4>' +
-      '<p><span class="t-ko">컬리버 채용</span><span class="t-en">CULIVER careers</span></p></span></a>';
   }
 
   function renderArticle(root, n, prevId, nextId) {
     var langs = availableArticleLangs(n);
-    var siteLang = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
-    var initialLang = langs.indexOf(siteLang) !== -1 ? siteLang : (langs[0] || 'ko');
+    var initial = langs.indexOf(lang()) !== -1 ? lang() : (langs[0] || 'ko');
     var langButtons = langs.length > 1 ? langs.map(function (l) {
-      return '<button type="button" class="art-lang' + (l === initialLang ? ' active' : '') + '" data-lang="' + l + '" aria-pressed="' + (l === initialLang ? 'true' : 'false') + '">' + ARTICLE_LANG_LABELS[l] + '</button>';
+      return '<button type="button" class="art-lang" data-lang="' + l + '" lang="' + l + '" aria-pressed="false">' + ARTICLE_LANG_LABELS[l] + '</button>';
     }).join('') : '';
     var prevLink = prevId
-      ? '<a href="news.html?id=' + encodeURIComponent(prevId) + '">← <span class="t-ko">이전 글</span><span class="t-en">Previous</span></a>'
-      : '<span class="disabled">← <span class="t-ko">이전 글</span><span class="t-en">Previous</span></span>';
+      ? '<a href="news.html?id=' + encodeURIComponent(prevId) + '">← ' + pair('이전 글', 'Previous') + '</a>'
+      : '<span class="disabled">← ' + pair('이전 글', 'Previous') + '</span>';
     var nextLink = nextId
-      ? '<a href="news.html?id=' + encodeURIComponent(nextId) + '"><span class="t-ko">다음 글</span><span class="t-en">Next</span> →</a>'
-      : '<span class="disabled"><span class="t-ko">다음 글</span><span class="t-en">Next</span> →</span>';
+      ? '<a href="news.html?id=' + encodeURIComponent(nextId) + '">' + pair('다음 글', 'Next') + ' →</a>'
+      : '<span class="disabled">' + pair('다음 글', 'Next') + ' →</span>';
+    // `biz` comes from a fixed theme enum on the server; only the one
+    // known page gets a link, anything else falls back to the newsroom
+    var related = n.tagKo === '채용'
+      ? '<li><a href="careers.html"><span class="ntag">' + pair('채용', 'Careers') + '</span><strong>' + pair('채용 페이지 보기', 'See the careers page') + '</strong>' + ARROW + '</a></li>'
+      : n.biz === 'business.html'
+      ? '<li><a href="business.html"><span class="ntag">' + pair('솔루션', 'Solution') + '</span><strong>' + pair('흰다리새우 육상 양식 통합 솔루션 보기', 'See the integrated solution for land-based shrimp farming') + '</strong>' + ARROW + '</a></li>'
+      : '<li><a href="newsroom.html"><span class="ntag">' + pair('뉴스룸', 'Newsroom') + '</span><strong>' + pair('다른 소식 보기', 'See other news') + '</strong>' + ARROW + '</a></li>';
 
     root.innerHTML = '<article class="article">' +
-      '<div class="art-meta">' +
-      '<span class="art-tag" style="color:' + n.color + ';background:' + n.chipbg + '">' +
-      '<span class="t-ko">' + escHtml(n.tagKo) + '</span><span class="t-en">' + escHtml(n.tagEn) + '</span></span>' +
-      '<span class="art-date">' + escHtml(newsDateLabel(n.date)) + '</span></div>' +
-      (langButtons ? '<div class="art-langs" id="artLangs" role="group" aria-label="기사 언어 선택">' + langButtons + '</div>' : '') +
+      '<p class="art-meta"><span class="ntag">' + pair(n.tagKo, n.tagEn) + '</span>' +
+      '<time datetime="' + escHtml(n.date) + '">' + escHtml(newsDateLabel(n.date)) + '</time></p>' +
       '<h1 id="artTitle"></h1>' +
-      (n.photo
-        ? '<div class="art-cover"></div>'
-        : '<div class="art-cover no-photo" aria-hidden="true">' + noPhotoPanelHtml(n) + '</div>') +
-      '<div id="artBody"></div>' +
-      aboutCardHtml(n.biz) +
+      (langButtons ? '<div class="art-langs" id="artLangs" role="group" aria-label="Language / 기사 언어">' + langButtons + '</div>' : '') +
+      (n.photo ? '<img class="art-cover" id="artCover" alt="">' : '') +
+      '<div class="art-body" id="artBody"></div>' +
+      '<ul class="nl">' + related + '</ul>' +
       '</article>' +
       '<div class="pager">' + prevLink +
-      '<a href="newsroom.html"><span class="t-ko">목록</span><span class="t-en">List</span></a>' +
+      '<a href="newsroom.html">' + pair('목록', 'List') + '</a>' +
       nextLink + '</div>';
+
+    var cover = $('#artCover');
+    if (cover) cover.src = photoUrl(n.photo); // set through the DOM, never through markup
 
     var langsEl = $('#artLangs');
     if (langsEl) {
       langsEl.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('.art-lang');
-        if (!btn) return;
-        paintArticleLang(n, btn.getAttribute('data-lang'));
+        if (btn) paintArticleLang(n, btn.getAttribute('data-lang'));
       });
     }
-    paintArticleLang(n, initialLang);
+    paintArticleLang(n, initial);
+    // the site-wide toggle also switches the article when that language exists
+    langListeners.push(function (next) {
+      if (langs.indexOf(next) !== -1) paintArticleLang(n, next);
+    });
   }
 
-  /* ---------------------------------------------- CONTACT form */
-  var MESSAGE_MAX = 4000;
+  /* ---------------------------------------------- INQUIRY FORM
+     One implementation for the home page (도입 상담) and contact.html.
+     Posts JSON to /api/contact, which requires name, e-mail and message. */
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // same rule as api/contact.js
+  var MSG = {
+    name: { ko: '이름을 입력해 주세요.', en: 'Please enter your name.' },
+    email: { ko: '회신 받을 이메일 주소를 입력해 주세요.', en: 'Please enter an email address we can reply to.' },
+    emailFormat: { ko: '올바른 이메일 주소를 입력해 주세요.', en: 'Please enter a valid email address.' },
+    message: { ko: '문의 내용을 입력해 주세요.', en: 'Please enter your message.' },
+    network: { ko: '네트워크 오류입니다. 다시 시도해 주세요.', en: 'Network error. Please try again.' },
+    sending: { ko: '보내는 중…', en: 'Sending…' }
+  };
 
   function prefillFromQuery(form) {
     var params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
     var type = params.get('type');
-    // job postings pass both role_ko and role_en (the static site can't
-    // know the visitor's language at build time); show whichever matches
-    // the language currently active (persisted via localStorage, already
-    // applied to <body> before this script runs).
-    var lang = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
-    var role = params.get('role_' + lang) || params.get('role_ko') || params.get('role_en');
-    if (type && form.type) {
+    // job postings pass both role_ko and role_en; show the one matching
+    // the language currently active
+    var role = params.get('role_' + lang()) || params.get('role_ko') || params.get('role_en');
+    if (type && form.type && form.type.options) {
       var opts = Array.prototype.slice.call(form.type.options).map(function (o) { return o.value; });
       if (opts.indexOf(type) !== -1) form.type.value = type;
     }
     if (role && form.message && !form.message.value) {
-      var label = lang === 'en' ? 'Role: ' : '지원 직무: ';
-      form.message.value = '[' + label + role + ']\n\n';
+      form.message.value = '[' + (lang() === 'en' ? 'Role: ' : '지원 직무: ') + role + ']\n\n';
     }
   }
 
   // The API answers in Korean. In English the page shows its own message
   // for the known failure cases instead of the Korean `error` text.
-  function sendFailureMessage(res, lang) {
+  function sendFailureMessage(res, l) {
     var status = res && res.status;
-    if (lang !== 'en') return (res && res.error) || '전송에 실패했습니다. 다시 시도해 주세요.';
+    if (l !== 'en') return (res && res.error) || '전송에 실패했습니다. 다시 시도해 주세요.';
     if (status === 400) return 'Please enter your name, a valid email address and a message.';
     if (status >= 500) return 'We could not send your message because of a server problem. Please try again later.';
     return 'Failed to send. Please try again.';
   }
 
   function setupForm() {
-    var wrap = $('#formWrap'), form = $('#contactForm'), sent = $('#formSent'),
-        reset = $('#formReset'), submit = $('.form-submit', form), errBox = $('#formError'),
-        counter = $('#msgCounter');
-    if (!form) return;
+    $all('[data-contact]').forEach(function (wrap) {
+      var form = $('[data-contact-form]', wrap), sent = $('.form-sent', wrap);
+      if (!form) return;
+      var submit = $('button[type="submit"]', form), errBox = $('.form-error', form), counter = $('[data-counter]', form);
+      var max = form.message ? (parseInt(form.message.getAttribute('maxlength'), 10) || 4000) : 4000;
 
-    prefillFromQuery(form);
+      form.setAttribute('novalidate', ''); // validation below, in the page language
+      prefillFromQuery(form);
 
-    if (counter && form.message) {
-      var updateCounter = function () {
-        counter.textContent = form.message.value.length + ' / ' + MESSAGE_MAX;
-      };
-      form.message.addEventListener('input', updateCounter);
+      function updateCounter() { if (counter && form.message) counter.textContent = form.message.value.length + ' / ' + max; }
+      if (form.message) form.message.addEventListener('input', updateCounter);
       updateCounter();
-    }
 
-    var submitHtml = submit ? submit.innerHTML : '';
-    function setError(msg) {
-      if (!errBox) return;
-      if (msg) { errBox.textContent = msg; errBox.hidden = false; }
-      else { errBox.textContent = ''; errBox.hidden = true; }
-    }
-    function setBusy(busy) {
-      if (!submit) return;
-      submit.disabled = busy;
-      submit.innerHTML = busy
-        ? '<span class="t-ko">보내는 중…</span><span class="t-en">Sending…</span>'
-        : submitHtml;
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      setError('');
-      var data = {
-        name: form.name.value,
-        email: form.email ? form.email.value : '',
-        company: form.company.value,
-        type: form.type.value,
-        message: form.message.value,
-        _gotcha: form._gotcha ? form._gotcha.value : ''
-      };
-      var lang = document.body.getAttribute('data-lang');
-      setBusy(true);
-      fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      }).then(function (r) {
-        return r.json().catch(function () { return { ok: r.ok }; }).then(function (body) {
-          body = body || {};
-          body.status = r.status;
-          return body;
-        });
-      }).then(function (res) {
-        if (res && res.ok) {
-          if (wrap) wrap.classList.add('sent');
-          if (sent) sent.classList.add('show');
+      function fieldError(name, key) {
+        var input = form[name], box = $('#cf-' + name + '-err', form);
+        if (!input) return;
+        if (key) {
+          input.setAttribute('aria-invalid', 'true');
+          if (box) { box.setAttribute('data-key', key); box.textContent = MSG[key][lang()]; box.hidden = false; }
         } else {
-          setError(sendFailureMessage(res, lang));
+          input.removeAttribute('aria-invalid');
+          if (box) { box.removeAttribute('data-key'); box.textContent = ''; box.hidden = true; }
         }
-      }).catch(function () {
-        setError(lang === 'en'
-          ? 'Network error. Please try again.'
-          : '네트워크 오류입니다. 다시 시도해 주세요.');
-      }).then(function () {
-        setBusy(false);
+      }
+      function validate() {
+        var errors = [];
+        var name = form.name.value.trim(), email = form.email.value.trim(), message = form.message.value.trim();
+        if (!name) errors.push(['name', 'name']);
+        if (!email) errors.push(['email', 'email']); else if (!EMAIL_RE.test(email)) errors.push(['email', 'emailFormat']);
+        if (!message) errors.push(['message', 'message']);
+        ['name', 'email', 'message'].forEach(function (f) { fieldError(f, null); });
+        errors.forEach(function (e) { fieldError(e[0], e[1]); });
+        if (errors.length) form[errors[0][0]].focus();
+        return !errors.length;
+      }
+      ['name', 'email', 'message'].forEach(function (f) {
+        if (form[f]) form[f].addEventListener('input', function () { if (form[f].getAttribute('aria-invalid')) fieldError(f, null); });
       });
-    });
 
-    if (reset) reset.addEventListener('click', function () {
-      if (wrap) wrap.classList.remove('sent');
-      if (sent) sent.classList.remove('show');
-      setError('');
-      form.reset();
-      if (counter) counter.textContent = '0 / ' + MESSAGE_MAX;
+      var submitHtml = submit ? submit.innerHTML : '';
+      var errorFor = null; // function (lang) -> text, so a language switch can repaint it
+      function setError(fn) {
+        errorFor = fn || null;
+        if (!errBox) return;
+        errBox.textContent = errorFor ? errorFor(lang()) : '';
+        errBox.hidden = !errorFor;
+      }
+      langListeners.push(function (l) {
+        $all('.fld-err[data-key]', form).forEach(function (box) {
+          box.textContent = MSG[box.getAttribute('data-key')][l];
+        });
+        if (errorFor && errBox) errBox.textContent = errorFor(l);
+      });
+      function setBusy(busy) {
+        if (!submit) return;
+        submit.disabled = busy;
+        submit.innerHTML = busy ? '<span class="t-ko">' + MSG.sending.ko + '</span><span class="t-en">' + MSG.sending.en + '</span>' : submitHtml;
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        setError(null);
+        if (!validate()) return;
+        var l = lang(), failed = false;
+        var message = form.message.value;
+        // the API has no "farm" field: an optional 양식장 정보 line goes
+        // at the top of the message
+        var farm = form.farm && form.farm.value.trim();
+        if (farm) message = '[' + (form.farm.getAttribute('data-prefix-' + l) || '양식장 정보') + '] ' + farm + '\n\n' + message;
+        var data = {
+          name: form.name.value,
+          email: form.email.value,
+          company: form.company ? form.company.value : '',
+          type: form.type ? form.type.value : '',
+          message: message,
+          _gotcha: form._gotcha ? form._gotcha.value : ''
+        };
+        setBusy(true);
+        fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).then(function (r) {
+          return r.json().catch(function () { return { ok: r.ok }; }).then(function (body) {
+            body = body || {};
+            body.status = r.status;
+            return body;
+          });
+        }).then(function (res) {
+          if (res && res.ok) {
+            form.hidden = true;
+            if (sent) { sent.hidden = false; sent.focus(); }
+          } else {
+            failed = true;
+            setError(function (cl) { return sendFailureMessage(res, cl); });
+          }
+        }).catch(function () {
+          failed = true;
+          setError(function (cl) { return MSG.network[cl]; });
+        }).then(function () {
+          setBusy(false);
+          // the disabled button dropped focus; put it back so the keyboard is not sent to the top
+          if (failed && submit) submit.focus();
+        });
+      });
+
+      var reset = $('[data-form-reset]', wrap);
+      if (reset) reset.addEventListener('click', function () {
+        if (sent) sent.hidden = true;
+        form.hidden = false;
+        setError(null);
+        form.reset();
+        prefillFromQuery(form);
+        updateCounter();
+        form.name.focus();
+      });
     });
   }
 
   /* ---------------------------------------------- init */
   function init() {
-    setupLang();
-    setupMenu();
-    setupScroll();
-    setupReveal();
-    setupCounters();
-    setupHistory();
-    setupNews();
-    setupArticle();
-    setupForm();
+    [setupLang, setupMenu, setupExplorer, setupHero, setupNews, setupArticle, setupForm].forEach(function (fn) {
+      try { fn(); } catch (e) { if (window.console) console.error(e); }
+    });
   }
 
   if (document.readyState === 'loading') {
