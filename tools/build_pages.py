@@ -101,7 +101,16 @@ NAV_MORE = [
 CTA_KO, CTA_EN = "도입 상담", "Request a consultation"
 
 
-def head(title, title_en, desc):
+# Public address of the site. Used for canonical links, share previews,
+# robots.txt and sitemap.xml. Change it here when a custom domain is connected.
+SITE_URL = "https://implement-culiver-group.vercel.app"
+
+
+def page_url(name):
+    return SITE_URL + "/" + ("" if name == "index.html" else name)
+
+
+def head(title, title_en, desc, name="index.html"):
     return (
         "<!DOCTYPE html>\n"
         f'<html lang="ko" class="no-js" data-title-ko="{title}" data-title-en="{title_en}">\n'
@@ -110,6 +119,16 @@ def head(title, title_en, desc):
         '  <meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"  <title>{title}</title>\n"
         f'  <meta name="description" content="{desc}">\n'
+        f'  <link rel="canonical" href="{page_url(name)}">\n'
+        '  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
+        '  <meta property="og:type" content="website">\n'
+        f'  <meta property="og:site_name" content="{SITE}">\n'
+        f'  <meta property="og:title" content="{title}">\n'
+        f'  <meta property="og:description" content="{desc}">\n'
+        f'  <meta property="og:url" content="{page_url(name)}">\n'
+        f'  <meta property="og:image" content="{SITE_URL}/assets/og.png">\n'
+        '  <meta property="og:locale" content="ko_KR">\n'
+        '  <meta name="twitter:card" content="summary_large_image">\n'
         "  <script>document.documentElement.className = 'js';</script>\n"
         + FONTS +
         f'  <link rel="stylesheet" href="{asset("assets/css/style.css")}">\n'
@@ -987,7 +1006,7 @@ TITLES = {
 def write(name, body, active=None, tank=False):
     title, title_en, desc = TITLES[name]
     html = (
-        head(title, title_en, desc)
+        head(title, title_en, desc, name)
         + '<body data-lang="ko">\n'
         + LANG_RESTORE_SCRIPT
         + "\n"
@@ -1388,8 +1407,7 @@ sustain = (
               "지속가능경영", "Sustainability",
               "생존율·수질·미생물 비용 수치와, 폐굴껍데기로 만든 숨쉘을 소개합니다.",
               "The survival, water and microbial-cost figures, and SUMSHELL, which is made from waste oyster shell.",
-              index=[("#figures", "관련 수치", "The figures"), ("#reuse", "굴 껍데기의 쓰임", "Where the oyster shell goes"),
-                     ("#reports", "지속가능경영 자료", "Reports")])
+              index=[("#figures", "관련 수치", "The figures"), ("#reuse", "굴 껍데기의 쓰임", "Where the oyster shell goes")])
     + f"""  <section id="figures" class="sec">
     <div class="wrap">
       <div class="two two-figs">
@@ -1420,20 +1438,6 @@ sustain = (
     </div>
   </section>
 
-  <section id="reports" class="sec">
-    <div class="wrap">
-      <div class="two two-text">
-        <h2>{t('지속가능경영 자료', 'Reports')}</h2>
-        <div>
-          <p class="lead">{t('지속가능경영 보고서는 준비 중입니다. 필요한 자료가 있으면 문의해 주세요.', 'A sustainability report is in preparation. If you need specific material, please ask.')}</p>
-          <ul class="hl">
-            <li>{t('지속가능경영 보고서', 'Sustainability report')} <span>{t('준비 중', 'Coming soon')}</span></li>
-          </ul>
-          <p class="after"><a class="tlink" href="{OTHER_HREF}">{t('문의하기', 'Contact us')}</a></p>
-        </div>
-      </div>
-    </div>
-  </section>
 """
 )
 write("sustainability.html", sustain, active="sustainability.html")
@@ -1455,7 +1459,7 @@ ir = (
               "컬리버가 보는 시장, 성장 계획, 인증 현황을 안내합니다.",
               "The market CULIVER is in, its growth plan, and its credentials.",
               index=[("#market", "시장", "Market"), ("#roadmap", "성장 계획 · 매출 목표", "Growth plan · revenue targets"),
-                     ("#credentials", "주요 인증 · 실적", "Certifications and milestones"), ("#documents", "자료", "Documents"),
+                     ("#credentials", "주요 인증 · 실적", "Certifications and milestones"),
                      ("#ir-contact", "IR 문의", "Investor inquiries")])
     + f"""  <section id="market" class="sec">
     <div class="wrap">
@@ -1489,17 +1493,6 @@ ir = (
     </div>
   </section>
 
-  <section id="documents" class="sec sec-top">
-    <div class="wrap">
-      <div class="two two-text">
-        <h2>{t('자료', 'Documents')}</h2>
-        <ul class="hl">
-          <li>{t('감사보고서', 'Audit report')} <span>{t('준비 중', 'Coming soon')}</span></li>
-          <li>{t('IR 자료', 'IR deck')} <span>{t('준비 중', 'Coming soon')}</span></li>
-        </ul>
-      </div>
-    </div>
-  </section>
 
 """
     + ask("ir-contact", "투자 · IR 문의", "Investor inquiries",
@@ -1659,5 +1652,16 @@ if _admin_new != _admin:
     with open(_admin_path, "w", encoding="utf-8") as f:
         f.write(_admin_new)
     print("updated asset hashes in admin.html")
+
+# robots.txt and sitemap.xml. news.html (article view) and the redirect
+# stubs are left out of the sitemap; the admin page and API are disallowed.
+_sitemap_pages = [n for n in TITLES if n != "news.html"]
+with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"  <url><loc>{page_url(n)}</loc></url>\n" for n in _sitemap_pages)
+            + "</urlset>\n")
+with open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8") as f:
+    f.write(f"User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\n\nSitemap: {SITE_URL}/sitemap.xml\n")
+print("wrote sitemap.xml, robots.txt")
 
 print("done.")

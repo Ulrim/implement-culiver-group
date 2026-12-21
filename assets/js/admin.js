@@ -298,10 +298,10 @@
       $('#fId').value = article.id;
       // articles saved before the site became 컬리버-only may carry a theme
       // that no longer exists. api/_lib/news-store.js renders those with
-      // the neutral `group` theme, so select the same one here instead of
+      // the neutral `notice` theme, so select the same one here instead of
       // leaving the select empty (which would fail the `required` check
       // with no usable choice shown)
-      setSelectValue($('#fTheme'), article.theme, 'group');
+      setSelectValue($('#fTheme'), article.theme, 'notice');
       $('#fTag').value = article.tag;
       $('#fDate').value = article.date;
       $('#fPhoto').value = article.photo || '';
