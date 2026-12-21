@@ -13,19 +13,19 @@ var KEY = 'news:list';
 // `biz` is the page the "about" card under an article links to
 // (assets/js/main.js BIZ_INFO); null falls back to the careers card.
 //   culiver — company / product / technology news (brand blue)
-//   group   — neutral notice theme (hiring, general notices). The key is
-//             kept as `group` only so already-stored articles keep working.
+//   notice  — neutral notice theme (hiring, general notices). Articles
+//             stored under its former key `group` fall back to it below.
 // Articles stored before the site became 컬리버-only may carry a theme
 // key that no longer exists; withPublicFields() renders those with the
 // neutral theme instead of failing, and validateInput() no longer accepts
 // the old keys for new or edited articles.
-var DEFAULT_THEME = 'group';
+var DEFAULT_THEME = 'notice';
 var THEMES = {
   culiver: { color: '#0E4E78', chipbg: 'rgba(14,78,120,.08)',
     overlay: 'linear-gradient(150deg,rgba(14,78,120,.32),rgba(10,44,70,.55))',
     cover: 'linear-gradient(150deg,rgba(14,78,120,.5),rgba(10,44,70,.7))',
     biz: 'business.html', labelKo: '컬리버', labelEn: 'CULIVER' },
-  group: { color: '#0B2438', chipbg: 'rgba(11,36,56,.08)',
+  notice: { color: '#0B2438', chipbg: 'rgba(11,36,56,.08)',
     overlay: 'linear-gradient(150deg,rgba(11,36,56,.34),rgba(8,24,38,.6))',
     cover: 'linear-gradient(150deg,rgba(11,36,56,.55),rgba(8,24,38,.75))',
     biz: null, labelKo: '공지', labelEn: 'Notice' }
