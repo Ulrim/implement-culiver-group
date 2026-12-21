@@ -123,3 +123,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
 
 .hidden { display: none !important; }
+
+/* auto translation: action + live status above the language panels */
+.translate-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0 4px; }
+.translate-row .hint { margin: 0; }

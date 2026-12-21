@@ -333,31 +333,88 @@
     });
   });
 
-  var REQUIRED_ADMIN_LANGS = ['Ko', 'En'];
-  var REQUIRED_LANG_NAMES = { Ko: '한국어', En: '영어' };
+  /* ---------------------------------------------- auto translation
+     Korean is the only language the editor has to write. On save, every
+     other language whose title AND body are both empty is translated
+     from the Korean by /api/admin/translate (one request per language,
+     in parallel) and filled into the form before the article is posted.
+     A language the editor has typed into is never overwritten here; the
+     "다시 번역" button is the explicit way to replace existing text. */
+  var TRANSLATE_LANGS = ALL_LANGS.slice(1); // everything except Ko
+  var LANG_NAMES = { Ko: '한국어', En: '영어', Vi: '베트남어', Th: '태국어', Ja: '일본어', Zh: '중국어' };
+  var translateStatus = $('#translateStatus');
+  var retranslateBtn = $('#retranslateBtn');
 
-  editorForm.addEventListener('submit', function (e) {
-    e.preventDefault();
+  function bodyLines(lang) {
+    var el = $('#fBody' + lang);
+    return el ? el.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  }
+  function titleOf(lang) {
+    var el = $('#fTitle' + lang);
+    return el ? el.value.trim() : '';
+  }
+  function isEmptyLang(lang) { return !titleOf(lang) && !bodyLines(lang).length; }
+
+  function translateOne(lang) {
+    return api('/api/admin/translate', {
+      method: 'POST',
+      body: { lang: lang.toLowerCase(), title: titleOf('Ko'), body: bodyLines('Ko') }
+    }).then(function (res) {
+      if (res.ok && res.data.ok) {
+        $('#fTitle' + lang).value = res.data.title;
+        $('#fBody' + lang).value = res.data.body.join('\n');
+        return { lang: lang, ok: true };
+      }
+      return { lang: lang, ok: false, error: (res.data && res.data.error) || '번역하지 못했습니다.' };
+    }).catch(function () {
+      return { lang: lang, ok: false, error: '네트워크 오류로 번역하지 못했습니다.' };
+    });
+  }
+
+  // resolves to { done: [...], failed: [{lang, error}, ...] }
+  function translateLangs(langs) {
+    if (!langs.length) return Promise.resolve({ done: [], failed: [] });
+    translateStatus.textContent = langs.map(function (l) { return LANG_NAMES[l]; }).join(', ') + ' 번역 중… (최대 1분)';
+    return Promise.all(langs.map(translateOne)).then(function (results) {
+      updateTabIndicators();
+      var done = results.filter(function (r) { return r.ok; }).map(function (r) { return r.lang; });
+      var failed = results.filter(function (r) { return !r.ok; });
+      translateStatus.textContent = done.length
+        ? done.map(function (l) { return LANG_NAMES[l]; }).join(', ') + ' 번역을 채웠습니다.'
+        : '';
+      return { done: done, failed: failed };
+    });
+  }
+
+  function setBusy(busy) {
+    $('#saveBtn').disabled = busy;
+    retranslateBtn.disabled = busy;
+  }
+
+  retranslateBtn.addEventListener('click', function () {
     editorError.textContent = '';
-
-    // required-language check by hand: the HTML `required` attribute
-    // can't be relied on here because #fTitleEn/#fBodyEn (and any other
-    // language's fields) live inside a .lang-panel that's display:none
-    // while that tab isn't active, and browsers silently exempt hidden
-    // fields from constraint validation — Save would otherwise post
-    // nothing and show no error at all if the admin never opens the
-    // English tab
-    var missingLang = REQUIRED_ADMIN_LANGS.filter(function (lang) {
-      var title = $('#fTitle' + lang), body = $('#fBody' + lang);
-      return !(title && title.value.trim()) || !(body && body.value.trim());
-    })[0];
-    if (missingLang) {
-      activateLangTab(missingLang);
-      editorError.textContent = REQUIRED_LANG_NAMES[missingLang] + ' 제목과 본문을 입력해 주세요.';
+    if (!titleOf('Ko') || !bodyLines('Ko').length) {
+      activateLangTab('Ko');
+      editorError.textContent = '한국어 제목과 본문을 먼저 입력해 주세요.';
       return;
     }
+    var filled = TRANSLATE_LANGS.filter(function (l) { return !isEmptyLang(l); });
+    if (filled.length && !window.confirm(
+      filled.map(function (l) { return LANG_NAMES[l]; }).join(', ') +
+      ' 칸에 이미 내용이 있습니다. 한국어 기준으로 다시 번역해 덮어쓸까요?')) return;
+    setBusy(true);
+    translateLangs(TRANSLATE_LANGS).then(function (r) {
+      setBusy(false);
+      if (r.failed.length) {
+        editorError.textContent = r.failed.map(function (f) { return LANG_NAMES[f.lang]; }).join(', ') +
+          ' 번역 실패: ' + r.failed[0].error;
+      } else {
+        showToast('번역을 채웠습니다. 확인한 뒤 저장해 주세요.');
+      }
+    });
+  });
 
-    var id = $('#fId').value;
+  function buildPayload() {
     var payload = {
       theme: $('#fTheme').value,
       tag: $('#fTag').value,
@@ -366,27 +423,69 @@
       published: $('#fPublished').checked
     };
     ALL_LANGS.forEach(function (lang) {
-      var title = $('#fTitle' + lang), body = $('#fBody' + lang);
-      payload['title' + lang] = title ? title.value.trim() : '';
-      payload['body' + lang] = body ? body.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+      payload['title' + lang] = titleOf(lang);
+      payload['body' + lang] = bodyLines(lang);
     });
-    var saveBtn = $('#saveBtn');
-    saveBtn.disabled = true;
+    return payload;
+  }
+
+  function postArticle(id, note) {
     var req = id
-      ? api('/api/news/' + encodeURIComponent(id), { method: 'PUT', body: payload })
-      : api('/api/news', { method: 'POST', body: payload });
-    req.then(function (res) {
-      saveBtn.disabled = false;
+      ? api('/api/news/' + encodeURIComponent(id), { method: 'PUT', body: buildPayload() })
+      : api('/api/news', { method: 'POST', body: buildPayload() });
+    return req.then(function (res) {
+      setBusy(false);
       if (!res.ok || !res.data.ok) {
         editorError.textContent = (res.data && res.data.error) || '저장하지 못했습니다.';
         return;
       }
-      showToast(id ? '수정했습니다.' : '작성했습니다.');
+      translateStatus.textContent = '';
+      showToast((id ? '수정했습니다.' : '작성했습니다.') + (note ? ' ' + note : ''));
       setView(listView);
       loadList();
     }).catch(function () {
-      saveBtn.disabled = false;
+      setBusy(false);
       editorError.textContent = '네트워크 오류입니다. 잠시 후 다시 시도해 주세요.';
+    });
+  }
+
+  editorForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    editorError.textContent = '';
+
+    // checked by hand: fields of inactive language tabs are display:none,
+    // and browsers exempt hidden fields from native `required` validation
+    if (!titleOf('Ko') || !bodyLines('Ko').length) {
+      activateLangTab('Ko');
+      editorError.textContent = '한국어 제목과 본문을 입력해 주세요.';
+      return;
+    }
+    // a language with only a title or only a body is an unfinished manual
+    // entry; ask the editor to finish or clear it instead of guessing
+    var half = TRANSLATE_LANGS.filter(function (l) {
+      return !isEmptyLang(l) && (!titleOf(l) || !bodyLines(l).length);
+    })[0];
+    if (half) {
+      activateLangTab(half);
+      editorError.textContent = LANG_NAMES[half] + ' 칸에 제목과 본문 중 하나만 있습니다. 둘 다 채우거나 둘 다 비워 주세요. (비우면 자동 번역됩니다)';
+      return;
+    }
+
+    var id = $('#fId').value;
+    setBusy(true);
+    translateLangs(TRANSLATE_LANGS.filter(isEmptyLang)).then(function (r) {
+      // English is required by the store. If its translation failed the
+      // article is not saved, so the editor can retry or type it in.
+      if (isEmptyLang('En')) {
+        setBusy(false);
+        activateLangTab('En');
+        var why = r.failed.filter(function (f) { return f.lang === 'En'; })[0];
+        editorError.textContent = '영어 자동 번역에 실패해 저장하지 않았습니다. ' +
+          (why ? why.error : '') + ' 다시 저장을 누르거나 영어 칸을 직접 입력해 주세요.';
+        return;
+      }
+      var others = r.failed.map(function (f) { return LANG_NAMES[f.lang]; });
+      return postArticle(id, others.length ? '(' + others.join(', ') + ' 번역은 실패해 비워 두었습니다.)' : '');
     });
   });
 

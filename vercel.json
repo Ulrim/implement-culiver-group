@@ -15,6 +15,9 @@
     { "source": "/news-6.html", "destination": "/newsroom.html", "permanent": true },
     { "source": "/careers-culiver.html", "destination": "/careers.html", "permanent": true }
   ],
+  "functions": {
+    "api/admin/translate.js": { "maxDuration": 60 }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",

@@ -78,6 +78,7 @@ Vercel → Project → Settings → Environment Variables. 변경 후에는 재�
 |------|------|------|
 | `RESEND_API_KEY` | ✅ | 문의 폼 메일 발송용 [Resend](https://resend.com) API 키 |
 | `CONTACT_TO_EMAIL` | ✅ | 문의를 수신할 이메일 주소 |
+| `ANTHROPIC_API_KEY` | 자동 번역 사용 시 | 관리자에서 한국어 글을 저장할 때 다른 언어를 자동 번역하는 데 쓰는 [Claude API](https://platform.claude.com) 키. 없으면 자동 번역만 꺼지고, 영어를 직접 입력해야 저장됩니다. |
 | `CONTACT_FROM_EMAIL` | 선택 | 발신 주소 (Resend에 도메인 인증 필요). 미설정 시 테스트용 `CULIVER <onboarding@resend.dev>` |
 | `ADMIN_PASSWORD` | ✅ | `/admin.html` 로그인 비밀번호 (관리자 계정은 하나) |
 | `ADMIN_SESSION_SECRET` | ✅ | 세션 쿠키 서명용 무작위 문자열 (`openssl rand -hex 32`) |
@@ -96,7 +97,7 @@ Vercel → Project → Settings → Environment Variables. 변경 후에는 재�
 
 - **테마**: `컬리버`(`culiver`) 또는 `공지`(`group`). 예전에 다른 테마로 저장된 기사는 수정 화면에서 `공지`로 선택됩니다.
 - **분류**: 보도자료 · 소식 · 채용
-- **언어**: 한국어·영어는 필수, 베트남어·태국어·일본어·중국어는 선택. 자동 번역은 없으며 제목과 본문이 모두 입력된 언어만 방문자에게 노출됩니다.
+- **언어**: 한국어만 쓰고 저장하면 비어 있는 언어(영어·베트남어·태국어·일본어·중국어)를 `api/admin/translate.js`가 언어별로 한 번씩 Claude API(`claude-opus-5-5`)를 호출해 번역하고 폼에 채운 뒤 저장합니다. 직접 입력한 언어는 덮어쓰지 않으며, "한국어 기준으로 번역 채우기" 버튼으로만 다시 번역합니다. 영어 번역이 실패하면 저장하지 않고, 나머지 언어가 실패하면 그 언어만 비운 채 저장합니다. 제목과 본문이 모두 있는 언어만 방문자에게 노출됩니다.
 - **이미지**: jpg/png/webp/gif를 올리면 브라우저에서 리사이즈해 JPG로 Blob에 저장합니다. URL 직접 입력도 가능합니다.
 - 기사는 KV의 키 하나(`news:list`)에 JSON 배열로 저장됩니다.
 - **시드 · 마이그레이션**: `api/_lib/news-store.js`의 `SEED`(회사 자료에 있던 컬리버 기사 2건, `news-1`·`news-2`)가 기본 기사입니다. 저장소에 시드 버전 표시(`news:seed-version`)가 없거나 `SEED_VERSION`보다 낮으면, 첫 조회 때 한 번만 예전 시드 기사(id `news-1` ~ `news-6`)를 지우고 현재 시드를 넣습니다. 관리자가 작성한 기사는 그대로 둡니다. 이후에는 다시 실행되지 않으므로 시드 기사를 관리자 화면에서 고치거나 지워도 되살아나지 않습니다.
