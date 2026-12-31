@@ -169,14 +169,25 @@
     if (allBtn) allBtn.hidden = pane.getAttribute('data-active') === 'all';
 
     function parseBox(s) { return String(s || '').split(/\s+/).map(Number); }
+    // cubic-bezier(0.77, 0, 0.175, 1): the same curve as --ease-in-out in the stylesheet
+    function easeInOut(x) {
+      var x1 = 0.77, y1 = 0, x2 = 0.175, y2 = 1, t = x, i, cx, d;
+      for (i = 0; i < 8; i++) {
+        cx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t - x;
+        d = 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2);
+        if (Math.abs(cx) < 1e-5 || !d) break;
+        t = Math.min(1, Math.max(0, t - cx / d));
+      }
+      return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
+    }
     function animate(to) {
       if (raf) cancelAnimationFrame(raf);
       if (reduceMotion || !window.requestAnimationFrame) { cur = to.slice(); svg.setAttribute('viewBox', cur.join(' ')); return; }
-      var from = cur.slice(), t0 = null, D = 600;
+      var from = cur.slice(), t0 = null, D = 500;
       raf = requestAnimationFrame(function step(now) {
         if (t0 === null) t0 = now;
         var p = Math.min(1, (now - t0) / D);
-        var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        var e = easeInOut(p);
         cur = from.map(function (v, i) { return v + (to[i] - v) * e; });
         svg.setAttribute('viewBox', cur.map(function (v) { return v.toFixed(1); }).join(' '));
         if (p < 1) raf = requestAnimationFrame(step);
