@@ -1045,28 +1045,78 @@ _pane_caps = (f'<span data-cap="all" hidden><b>{t("전체", "Whole tank")}</b>{t
                         for e in ELEMENTS))
 _vb_attrs = f' id="zoomSvg" data-vb-all="{VB_ALL}"' + "".join(f' data-vb-{k}="{v}"' for k, v in VB.items())
 
-home = f"""  <section class="hero" id="top">
+PROBLEMS = [
+    ("‘감’에 의존하는 관리", "Managed by feel",
+     "양식은 오랫동안 ‘감’에 의존해 왔습니다. 표준 공정과 데이터가 필요합니다.",
+     "Farming has long been run by feel. It needs a standard process and data."),
+    ("늦게 발견되는 질병", "Disease found late",
+     "급성간췌장괴사병, 흰반점바이러스 같은 질병은 일찍 찾을수록 대응할 수 있습니다.",
+     "Diseases such as AHPND and white-spot virus can be dealt with only when they are found early."),
+    ("수질과 유해균", "Water quality and harmful bacteria",
+     "사육수 수질을 유지하고 유해균을 억제해야 하며, 약품 의존도 줄여야 합니다.",
+     "Rearing water has to be kept in condition, harmful bacteria suppressed, and reliance on chemicals reduced."),
+]
+_problems = "".join(f'          <li><h3>{t(ko, en)}</h3><p>{t(dko, den)}</p></li>\n' for ko, en, dko, den in PROBLEMS)
+
+
+def product_brief():
+    """Home: the three products as one line each with a small diagram. Specifications live on products.html."""
+    out = ""
+    for i, p in enumerate(PRODUCTS, 1):
+        aid = f'pb{i}'
+        out += (f'        <li><figure class="pdia"><p class="sr-only" id="{aid}">{t(p["ako"], p["aen"])}</p>{p["dia"](aid)}</figure>'
+                f'<h3><a href="products.html#{p["id"]}">{t(p["nko"], p["nen"])}</a></h3>'
+                f'<p>{t(p["oko"], p["oen"])}</p>'
+                f'<span class="stat">{t(p["cko"], p["cen"])} · {t(p["sko"], p["sen"])}</span></li>\n')
+    return out
+
+
+def _fx(item, cls):
+    val, uko, uen, lko, len_ = item
+    unit = f'<i class="pc">{uko}</i>' if uko == uen else f'<i>{t(uko, uen)}</i>'
+    return f'<div class="{cls}"><div class="bign">{val}{unit}</div><strong>{t(lko, len_)}</strong></div>'
+
+
+home = f"""  <section class="hero hero-home" id="top">
     <div class="wrap">
       <div class="hero-grid">
         <div class="hero-copy">
-          <p class="lab">{t('흰다리새우 육상 양식 통합 솔루션', 'Integrated solution for land-based whiteleg shrimp farming')}</p>
-          <h1>{t('흰다리새우 육상 양식에 필요한 다섯 가지를 한&nbsp;회사가 공급합니다', 'One company supplies the five things <span class="nb">land<span class="hy">-</span>based</span> whiteleg shrimp farming needs')}</h1>
-          <p class="hero-lead">{t('컬리버는 사료, 미생물제제, 수질 관리, 질병 검사, 데이터 플랫폼을 함께 공급합니다. 도면에서 수조의 어느 자리에 무엇이 들어가는지 볼 수 있습니다.',
-                                  'CULIVER supplies feed, a microbial agent, water-quality management, disease testing and a data platform together. The drawing shows what goes where in the tank.')}</p>
+          <h1>{t('흰다리새우 육상 양식,<br><b>폐사를 줄이는</b> <span class="nb">통합 솔루션</span>', 'An integrated solution that <b>cuts losses</b> in <span class="nb">land<span class="hy">-</span>based</span> whiteleg shrimp farming')}</h1>
+          <div class="hero-side">
+          <p class="hero-lead">{t('컬리버는 사료, 미생물, 수질, 질병, 데이터 다섯 요소를 표준 공정으로 묶어 공급합니다.',
+                                  'CULIVER supplies feed, microbes, water quality, disease testing and data as one standard process.')}</p>
           <div class="hero-act">
             <a class="btn" href="#consult">{t(CTA_KO, CTA_EN)} {ARROW}</a>
-            <a class="tlink" href="#products">{t('제품 세 가지 보기', 'See the three products')}</a>
+            <a class="tlink" href="#problem">{t('왜 필요한지 보기', 'Why it is needed')}</a>
+          </div>
           </div>
         </div>
 {hero_drawing()}      </div>
-{dim_strip(RESULTS + [STRAINS])}{result_note()}    </div>
+    </div>
+  </section>
+
+  <section class="sec band" id="problem">
+    <div class="wrap">
+      <div class="pb">
+        <div>
+          <h2>{t('흰다리새우 양식은 <b>왜 어려운가</b>', 'Why whiteleg shrimp farming <b>is hard</b>')}</h2>
+          <div class="pb-fig">
+            <div class="bign">10<i class="pc">%</i></div>
+            <strong>{t('국내 새우 자급률', 'Domestic shrimp self-sufficiency')}</strong>
+            <p class="note">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
+          </div>
+        </div>
+        <ul class="pb-list">
+{_problems}        </ul>
+      </div>
+    </div>
   </section>
 
   <section class="sec" id="elements">
     <div class="wrap">
-{sec_head('수조 하나에 <b>다섯 가지</b>가 함께 들어갑니다', '<b>Five things</b> go into one tank together',
-          '항목을 누르면 같은 도면에서 그 부분을 확대해 보여 줍니다. 다섯 가지 모두 컬리버가 공급합니다.',
-          'Select an item to zoom into that part of the same drawing. CULIVER supplies all five.')}      <div class="sys-grid">
+{sec_head('다섯 요소를 <b>하나의 공정</b>으로 관리합니다', 'Five elements managed as <b>one process</b>',
+          '항목을 누르면 같은 도면에서 그 부분을 확대해 보여 줍니다.',
+          'Select an item to zoom into that part of the same drawing.')}      <div class="sys-grid">
         <div class="pane" id="pane" data-active="{REST}">
           {tank_use(vb=VB[REST], labelled_by="paneCap", attrs=_vb_attrs)}
           <p class="pane-cap lab" id="paneCap" aria-live="polite">{_pane_caps}</p>
@@ -1083,11 +1133,11 @@ home = f"""  <section class="hero" id="top">
 
   <section class="sec band" id="products">
     <div class="wrap">
-{sec_head('지금 공급하는 제품은 <b>세 가지</b>입니다', 'We currently supply <b>three products</b>',
+{sec_head('여기에 쓰는 제품은 <b>세 가지</b>입니다', '<b>Three products</b> go into it',
           '컬리버 1호와 숨쉘은 양산 중이고, Shrimp365는 운영 중입니다.',
-          'Culiver No.1 and SUMSHELL are in production, and Shrimp365 is live.')}      <div class="sheet">
-{product_rows()}      </div>
-      <p class="after"><a class="tlink" href="products.html">{t('제품 자세히 보기', 'More on the products')}</a></p>
+          'Culiver No.1 and SUMSHELL are in production, and Shrimp365 is live.')}      <ul class="pbrief">
+{product_brief()}      </ul>
+      <p class="after"><a class="tlink" href="products.html">{t('제품 규격 보기', 'See product specifications')}</a></p>
     </div>
   </section>
 
@@ -1102,18 +1152,33 @@ home = f"""  <section class="hero" id="top">
     </div>
   </section>
 
-  <section class="sec" id="company">
+  <section class="sec" id="effects">
+    <div class="wrap">
+      <h2>{t('도입으로 기대하는 <b>효과</b>', 'The <b>effect</b> to expect')}</h2>
+      <div class="fx">
+        {_fx(RESULTS[0], "fx-main")}
+        <div class="fx-side">
+          {_fx(RESULTS[1], "fx-sub")}
+          {_fx(RESULTS[2], "fx-sub")}
+        </div>
+      </div>
+      <div class="fx-foot">
+        <p class="note">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
+        <div class="fx-act">
+          <a class="tlink" href="business.html#results">{t('수치 자세히 보기', 'More on the figures')}</a>
+          <a class="btn" href="#consult">{t(CTA_KO, CTA_EN)} {ARROW}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec band" id="company">
     <div class="wrap">
       <div class="co-grid">
         <div>
           <h2>{t('2024년 <b>순천</b>에서 시작했습니다', 'Started in <b>Suncheon</b> in 2024')}</h2>
           <p class="lead">{t('컬리버는 2024년에 설립한 회사이고 본사는 전남 순천시에 있습니다. 흰다리새우 육상 양식에 쓰는 미생물제제, pH 완충제, 데이터 플랫폼을 공급합니다.',
                              'CULIVER was founded in 2024 and is headquartered in Suncheon, Jeonnam. It supplies a microbial agent, a pH buffer and a data platform for land-based whiteleg shrimp farming.')}</p>
-          <div class="mkt">
-            <div><div class="v">{t('160<i>조</i>', '<i class="pre">₩</i>160<i>T</i>')}</div><strong>{t('글로벌 양식 시장', 'Global aquaculture market')}</strong></div>
-            <div><div class="v">10<i class="pc">%</i></div><strong>{t('국내 새우 자급률', 'Domestic shrimp self-sufficiency')}</strong></div>
-          </div>
-          <p class="note">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
           <p class="links"><a class="tlink" href="about.html">{t('회사소개', 'About')}</a><a class="tlink" href="ir.html">{t('투자정보', 'Investors')}</a></p>
         </div>
         <div>
@@ -1131,7 +1196,7 @@ home = f"""  <section class="hero" id="top">
     </div>
   </section>
 
-  <section class="sec sec-tight" id="news">
+  <section class="sec" id="news">
     <div class="wrap">
       <div class="news-head"><h2>{t('소식', 'News')}</h2><a class="tlink" href="newsroom.html">{t('뉴스룸 전체 보기', 'All news')}</a></div>
       <ul class="nl" id="newsPreview">
