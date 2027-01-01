@@ -1060,10 +1060,12 @@ _problems = "".join(f'          <li><h3>{t(ko, en)}</h3><p>{t(dko, den)}</p></li
 
 
 def product_brief():
-    """Home: the three products as one line each. Specifications live on products.html."""
+    """Home: the three products as one line each with a small diagram. Specifications live on products.html."""
     out = ""
-    for p in PRODUCTS:
-        out += (f'        <li><h3><a href="products.html#{p["id"]}">{t(p["nko"], p["nen"])}</a></h3>'
+    for i, p in enumerate(PRODUCTS, 1):
+        aid = f'pb{i}'
+        out += (f'        <li><figure class="pdia"><p class="sr-only" id="{aid}">{t(p["ako"], p["aen"])}</p>{p["dia"](aid)}</figure>'
+                f'<h3><a href="products.html#{p["id"]}">{t(p["nko"], p["nen"])}</a></h3>'
                 f'<p>{t(p["oko"], p["oen"])}</p>'
                 f'<span class="stat">{t(p["cko"], p["cen"])} · {t(p["sko"], p["sen"])}</span></li>\n')
     return out
@@ -1080,11 +1082,13 @@ home = f"""  <section class="hero hero-home" id="top">
       <div class="hero-grid">
         <div class="hero-copy">
           <h1>{t('흰다리새우 육상 양식,<br><b>폐사를 줄이는</b> <span class="nb">통합 솔루션</span>', 'An integrated solution that <b>cuts losses</b> in <span class="nb">land<span class="hy">-</span>based</span> whiteleg shrimp farming')}</h1>
+          <div class="hero-side">
           <p class="hero-lead">{t('컬리버는 사료, 미생물, 수질, 질병, 데이터 다섯 요소를 표준 공정으로 묶어 공급합니다.',
                                   'CULIVER supplies feed, microbes, water quality, disease testing and data as one standard process.')}</p>
           <div class="hero-act">
             <a class="btn" href="#consult">{t(CTA_KO, CTA_EN)} {ARROW}</a>
             <a class="tlink" href="#problem">{t('왜 필요한지 보기', 'Why it is needed')}</a>
+          </div>
           </div>
         </div>
 {hero_drawing()}      </div>
@@ -1160,7 +1164,10 @@ home = f"""  <section class="hero hero-home" id="top">
       </div>
       <div class="fx-foot">
         <p class="note">{t(RESULT_NOTE_KO, RESULT_NOTE_EN)}</p>
-        <a class="tlink" href="business.html#results">{t('수치 자세히 보기', 'More on the figures')}</a>
+        <div class="fx-act">
+          <a class="tlink" href="business.html#results">{t('수치 자세히 보기', 'More on the figures')}</a>
+          <a class="btn" href="#consult">{t(CTA_KO, CTA_EN)} {ARROW}</a>
+        </div>
       </div>
     </div>
   </section>
