@@ -592,6 +592,42 @@ h2 + .kv { margin-top: 28px; }
 .ft-bot { display: flex; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; padding-top: 22px; }
 .ft-bot a { color: var(--on-deep); text-underline-offset: 4px; }
 
+/* ---------- home: problem, product brief, effects ---------- */
+.hero-home .hero-grid { grid-template-columns: minmax(0, 590px) minmax(0, 1fr); }
+.hero-home h1 { font-size: clamp(30px, 3.45vw, 50px); line-height: 1.24; letter-spacing: -.02em; }
+.hero-home h1 b { font-weight: 500; }
+[data-lang="en"] .hero-home .hero-copy h1 { font-size: clamp(30px, 3.3vw, 46px); max-width: none; }
+.hero-home .hero-lead { font-size: 17px; max-width: 24em; }
+.hero-home { padding-bottom: clamp(40px, 6vw, 88px); }
+.pb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
+.pb-fig { margin-top: clamp(32px, 5vw, 64px); }
+.pb-fig .bign, .fx .bign { font: 300 clamp(72px, 9vw, 128px)/.9 var(--f-num); font-stretch: 86%; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pb-fig .bign i, .fx .bign i { font: 300 .42em/1 var(--f-num); font-style: normal; margin-left: 4px; }
+.fx .bign i:not(.pc) { font: 500 .3em/1 var(--f-head); }
+.pb-fig strong, .fx strong { display: block; margin-top: 14px; font-weight: 500; }
+.pb-list { border-top: 1px solid var(--ink); }
+.pb-list li { padding: clamp(20px, 2.4vw, 30px) 0; border-bottom: 1px solid var(--hair); }
+.pb-list p { margin-top: 8px; color: var(--muted); max-width: 34em; }
+.pbrief { border-top: 1px solid var(--ink); }
+.pbrief li { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) auto; gap: 8px clamp(24px, 4vw, 64px); align-items: baseline; padding: clamp(18px, 2.2vw, 28px) 0; border-bottom: 1px solid var(--hair); }
+.pbrief h3 { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.2; }
+.pbrief h3 a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+@media (hover: hover) and (pointer: fine) { .pbrief h3 a:hover { color: var(--accent-text); } }
+.pbrief p { color: var(--muted); }
+.fx { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; margin-top: clamp(28px, 4vw, 52px); border-top: 1px solid var(--ink); padding-top: clamp(28px, 4vw, 56px); }
+.fx-main .bign { font-size: clamp(132px, 24vw, 340px); line-height: .8; color: var(--accent); }
+.fx-side { display: grid; gap: clamp(24px, 3vw, 40px); }
+.fx-sub { border-top: 1px solid var(--hair); padding-top: clamp(20px, 2.4vw, 32px); }
+.fx-sub:first-child { border-top: 0; padding-top: 0; }
+.fx-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px; flex-wrap: wrap; margin-top: clamp(24px, 3vw, 40px); }
+.fx-foot .note { margin-top: 0; }
+@media (max-width: 1240px) { .hero-home .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 960px) {
+  .pb, .fx { grid-template-columns: minmax(0, 1fr); }
+  .pbrief li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .fx { align-items: start; }
+}
+
 /* ---------- motion: the resting state is the finished state ---------- */
 @media (prefers-reduced-motion: no-preference) {
   /* the dash pattern exists only while the line is drawn in; at rest the path has none */
