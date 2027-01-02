@@ -34,7 +34,6 @@ PAGES = [
     ("about.html", "회사소개"),
     ("business.html", "솔루션"),
     ("products.html", "제품"),
-    ("sustainability.html", "지속가능경영"),
     ("ir.html", "투자정보"),
     ("newsroom.html", "뉴스룸(목록)"),
     ("news.html", "뉴스 상세 템플릿"),
