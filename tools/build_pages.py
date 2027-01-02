@@ -94,7 +94,6 @@ NAV = [
 ]
 # reachable from the footer and the mobile menu
 NAV_MORE = [
-    ("sustainability.html", "지속가능경영", "Sustainability"),
     ("careers.html", "채용", "Careers"),
     ("contact.html", "문의", "Contact"),
 ]
@@ -994,7 +993,6 @@ TITLES = {
     "about.html": (f"회사소개 | {SITE}", f"About | {SITE_EN}", "컬리버(CULIVER) 회사 소개, 연혁, 회사 개요. 대표이사 정석, 2024년 설립, 본사 전남 순천."),
     "business.html": (f"솔루션 | {SITE}", f"Solution | {SITE_EN}", "사료·미생물·수질·질병·데이터 다섯 가지를 하나로 묶은 컬리버의 흰다리새우 육상 양식 통합 솔루션."),
     "products.html": (f"제품 | {SITE}", f"Products | {SITE_EN}", "미생물제제 컬리버 1호, 굴패각 소성분말로 만든 pH 완충제 숨쉘, 양식 관리 플랫폼 Shrimp365."),
-    "sustainability.html": (f"지속가능경영 | {SITE}", f"Sustainability | {SITE_EN}", "컬리버 사업 자료의 생존율·수질·미생물 비용 수치와, 폐굴껍데기로 만든 pH 완충제 숨쉘을 소개합니다."),
     "ir.html": (f"투자정보 | {SITE}", f"Investors | {SITE_EN}", "컬리버(CULIVER)의 시장, 성장 계획과 매출 목표, 인증 현황, IR 문의 안내."),
     "newsroom.html": (f"뉴스룸 | {SITE}", f"Newsroom | {SITE_EN}", "컬리버(CULIVER)의 보도자료와 소식을 전합니다."),
     "news.html": (f"뉴스룸 | {SITE}", f"Newsroom | {SITE_EN}", "컬리버(CULIVER)의 보도자료와 소식을 전합니다."),
@@ -1417,7 +1415,8 @@ about = (
               "흰다리새우 육상 양식 통합 솔루션 기업. 2024년 설립, 본사 전남 순천.",
               "An integrated-solution company for land-based whiteleg shrimp farming. Founded in 2024, headquartered in Suncheon, Jeonnam.",
               index=[("#company", "어떤 회사인가", "What CULIVER does"),
-                     ("#history", "연혁", "History"), ("#overview", "회사 개요", "At a glance")])
+                     ("#history", "연혁", "History"),
+                     ("#sustainability", "지속가능경영", "Sustainability"), ("#overview", "회사 개요", "At a glance")])
     + f"""  <section id="company" class="sec">
     <div class="wrap">
       <div class="two two-text">
@@ -1442,7 +1441,26 @@ about = (
     </div>
   </section>
 
-  <section id="overview" class="sec">
+  <section id="sustainability" class="sec">
+    <div class="wrap">
+      <div class="two">
+        <div class="prose">
+          <h2>{t('지속가능경영', 'Sustainability')}</h2>
+          <h3>{t('굴 껍데기는 어디에 쓰이나', 'Where the oyster shell goes')}</h3>
+          <p>{t('숨쉘은 폐굴껍데기(굴패각 소성분말)로 만든 양식장 수질 pH 완충제입니다. 시험성적서를 보유하고 있으며 양산 중입니다.',
+                'SUMSHELL is a pH buffer for farm water made from waste oyster shell (calcined oyster-shell powder). A test report is on file, and it is in production.')}</p>
+{kv([('원료', 'Material', '굴패각 소성분말', 'Calcined oyster-shell powder'), ('용도', 'Use', '양식장 수질 pH 완충', 'Buffers pH in farm water'), ('상태', 'Status', '양산 중', 'In production')])}          <p class="after"><a class="tlink" href="products.html#sumshell">{t('제품 보기', 'See the product')}</a></p>
+        </div>
+        <figure class="pane pdia pdia-lg">
+          <p class="sr-only" id="reuseAlt">{t(PRODUCTS[1]['ako'], PRODUCTS[1]['aen'])}</p>
+          {dia_sumshell('reuseAlt')}
+          <figcaption class="pane-cap lab"><span><b>{t('도식', 'Diagram')}</b>{t('축척 없음', 'Not to scale')}</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="overview" class="sec band">
     <div class="wrap">
       <div class="two two-text">
         <h2>{t('회사 개요', 'At a glance')}</h2>
@@ -1464,48 +1482,6 @@ about = (
 )
 write("about.html", about, active="about.html")
 
-# ================================================================= SUSTAINABILITY
-# Bare figures with their source label, plus the one material fact about
-# SUMSHELL. No causal claims: the company material does not make them.
-sustain = (
-    page_hero("지속가능경영", "Sustainability",
-              "지속가능경영", "Sustainability",
-              "생존율·수질·미생물 비용 수치와, 폐굴껍데기로 만든 숨쉘을 소개합니다.",
-              "The survival, water and microbial-cost figures, and SUMSHELL, which is made from waste oyster shell.",
-              index=[("#figures", "관련 수치", "The figures"), ("#reuse", "굴 껍데기의 쓰임", "Where the oyster shell goes")])
-    + f"""  <section id="figures" class="sec">
-    <div class="wrap">
-      <div class="two two-figs">
-        <div>
-          <h2>{t('관련 수치', 'The figures')}</h2>
-{result_note()}        </div>
-        <div>
-{fig_rows(RESULTS)}        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="reuse" class="sec band">
-    <div class="wrap">
-      <div class="two">
-        <div class="prose">
-          <h2>{t('굴 껍데기는 어디에 쓰이나', 'Where the oyster shell goes')}</h2>
-          <p>{t('숨쉘은 폐굴껍데기(굴패각 소성분말)로 만든 양식장 수질 pH 완충제입니다. 시험성적서를 보유하고 있으며 양산 중입니다.',
-                'SUMSHELL is a pH buffer for farm water made from waste oyster shell (calcined oyster-shell powder). A test report is on file, and it is in production.')}</p>
-{kv([('원료', 'Material', '굴패각 소성분말', 'Calcined oyster-shell powder'), ('용도', 'Use', '양식장 수질 pH 완충', 'Buffers pH in farm water'), ('상태', 'Status', '양산 중', 'In production')])}          <p class="after"><a class="tlink" href="products.html#sumshell">{t('제품 보기', 'See the product')}</a></p>
-        </div>
-        <figure class="pane pdia pdia-lg">
-          <p class="sr-only" id="reuseAlt">{t(PRODUCTS[1]['ako'], PRODUCTS[1]['aen'])}</p>
-          {dia_sumshell('reuseAlt')}
-          <figcaption class="pane-cap lab"><span><b>{t('도식', 'Diagram')}</b>{t('축척 없음', 'Not to scale')}</span></figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-"""
-)
-write("sustainability.html", sustain, active="sustainability.html")
 
 # ================================================================= IR / INVESTOR RELATIONS
 # Market figures and credentials are from the company's IR deck. Revenue

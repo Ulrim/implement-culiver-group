@@ -3,6 +3,7 @@
   "framework": null,
   "redirects": [
     { "source": "/culiver-aqua.html", "destination": "/business.html", "permanent": true },
+    { "source": "/sustainability.html", "destination": "/about.html#sustainability", "permanent": true },
     { "source": "/amp.html", "destination": "/", "permanent": true },
     { "source": "/cobaltive.html", "destination": "/", "permanent": true },
     { "source": "/susinje-farm.html", "destination": "/", "permanent": true },

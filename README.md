@@ -21,11 +21,10 @@
 
 | 파일 | 내용 |
 |------|------|
-| `index.html` | 홈 (수조 개념도, 다섯 요소, 제품, 주기표, 소식, 도입 상담 폼) |
-| `about.html` | 회사소개 |
+| `index.html` | 홈 (문제점 → 솔루션 → 기대효과, 회사, 소식, 도입 상담 폼) |
+| `about.html` | 회사소개 (연혁, 지속가능경영, 회사 개요) |
 | `business.html` | 솔루션 |
 | `products.html` | 제품 |
-| `sustainability.html` | 지속가능경영 |
 | `ir.html` | 투자정보 |
 | `newsroom.html` | 뉴스룸 목록 (`/api/news`에서 로드) |
 | `news.html` | 뉴스 상세 (`?id=`로 기사 지정) |
